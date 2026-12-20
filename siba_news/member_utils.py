@@ -10,6 +10,24 @@ DIVISION_NAMES = {
     "SNH": "SNH48", "BEJ": "BEJ48", "GNZ": "GNZ48", "SHY": "SHY48",
     "CKG": "CKG48", "CGT": "CGT48", "IDFT": "IDFT",
 }
+_WEIBO_UID_RE = re.compile(r"^[1-9][0-9]{5,19}$")
+
+
+def normalize_weibo_uid(uid) -> str:
+    """Return an official numeric Weibo UID, or an empty string.
+
+    The roster uses "0" when a member has no registered account. Only a
+    strict positive numeric identifier may become an external profile URL;
+    names, partial values and arbitrary strings are never guessed into links.
+    """
+    value = str(uid if uid is not None else "").strip()
+    return value if _WEIBO_UID_RE.fullmatch(value) else ""
+
+
+def weibo_profile_url(uid) -> str:
+    """Build the canonical personal homepage URL from a verified roster UID."""
+    value = normalize_weibo_uid(uid)
+    return f"https://weibo.com/u/{value}" if value else ""
 DIVISION_ORDER = ["SNH48", "GNZ48", "BEJ48", "CKG48", "CGT48", "IDFT", "SHY48", "其他"]
 STATUS_LIST = ["全部", "在团", "毕业", "暂休", "未知"]
 TEAM_DISPLAY = {"SII": "TEAM SII", "NII": "TEAM NII", "HII": "TEAM HII", "X": "TEAM X", "B": "TEAM B", "E": "TEAM E", "J": "TEAM J", "G": "TEAM G", "NIII": "TEAM NIII", "Z": "TEAM Z", "C": "TEAM C", "K": "TEAM K", "GII": "TEAM GII", "CII": "TEAM CII", "HIII": "TEAM HIII", "SIII": "TEAM SIII"}

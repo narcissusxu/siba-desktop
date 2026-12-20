@@ -14,6 +14,7 @@ from .config import FONT_SCALES, RANGE_LABEL, SORT_LABEL, STATUS_LIST, platform_
 from .dialogs import AIHistoryDialog, NewsDetailDialog
 from .formatting import fmt_datetime, relative_time, truncate
 from .image_cache import AvatarWidget, ImageLabel
+from .member_utils import normalize_weibo_uid, weibo_profile_url
 from .tasks import LiveSearchWorker
 from .theme import palette
 from .widgets import (Banner, ChipButton, EmptyState, IconChip, NewsCard, SearchBox, SegmentedControl, StatCard, ToggleSwitch, clear_layout, hline, icon_button, label, tag)
@@ -1405,6 +1406,29 @@ class MembersPage(QWidget):
         nr.addWidget(tag(st, tone), 0, Qt.AlignVCenter)
         if m.get("merged_sids"):
             nr.addWidget(tag(f"多队经历 · 已合并 {len(m['merged_sids'])} 条记录", "gold"), 0, Qt.AlignVCenter)
+        # Only the numeric UID published in the official roster becomes a
+        # link. Missing/placeholder values stay visibly unavailable and are
+        # never guessed from the member's name.
+        weibo_uid = normalize_weibo_uid(m.get("weibo_uid"))
+        weibo_url = weibo_profile_url(weibo_uid)
+        if weibo_url:
+            weibo_link = QPushButton("微博主页")
+            weibo_link.setObjectName("LinkButton")
+            weibo_link.setProperty("weiboLink", "available")
+            weibo_link.setProperty("profileUrl", weibo_url)
+            weibo_link.setIcon(icons.icon("external", self.c["accentText"], 14))
+            weibo_link.setCursor(Qt.PointingHandCursor)
+            weibo_link.setToolTip(f"打开 {m['name']} 的微博主页（官网公开资料登记的 UID：{weibo_uid}）")
+            weibo_link.setAccessibleName(f"{m['name']}的微博主页")
+            weibo_link.clicked.connect(
+                lambda checked=False, uid=weibo_uid: self._open_weibo_for_member(uid)
+            )
+            nr.addWidget(weibo_link, 0, Qt.AlignVCenter)
+        else:
+            unavailable = label("微博主页 · 暂未找到", "Faint", size=12)
+            unavailable.setProperty("weiboLink", "unavailable")
+            unavailable.setToolTip("官网公开资料未登记该成员的微博 UID，因此不生成推测链接。")
+            nr.addWidget(unavailable, 0, Qt.AlignVCenter)
         nr.addStretch(1)
         info.addLayout(nr)
         # A person may have several official postings (for example a home
@@ -1645,6 +1669,16 @@ class MembersPage(QWidget):
         if not keyword:
             return
         self.shell.open_hot_search(keyword)
+
+    def _open_weibo_for_member(self, uid: str) -> bool:
+        """Open only a profile built from the member's official numeric UID."""
+        url = weibo_profile_url(uid)
+        if not url:
+            return False
+        opened = bool(QDesktopServices.openUrl(QUrl(url)))
+        if not opened:
+            self.shell.toast("无法打开默认浏览器，请检查系统默认应用设置", "warning")
+        return opened
 
     def _preview_photo(self, photo_id: int):
         from .pages_more import ImagePreviewDialog

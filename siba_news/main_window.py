@@ -20,6 +20,7 @@ from .config import APP_NAME, data_dir, default_download_dir
 from .dialogs import NewsDetailDialog
 from .image_cache import AvatarWidget
 from .loading import ActivityIndicator, LoadingOverlay
+from .member_utils import normalize_weibo_uid, weibo_profile_url
 from .pages_core import HomePage, HotNewsPage, MembersPage
 from .pages_more import AIPage, GalleryPage
 from .pages_settings import SettingsPage
@@ -142,6 +143,27 @@ class MemberDetailDialog(QDialog):
         status = str(m.get("status") or "未知")
         status_tone = "success" if status == "在团" else ("violet" if status == "毕业" else "outline")
         name_row.addWidget(tag(status, status_tone))
+        weibo_uid = normalize_weibo_uid(m.get("weibo_uid"))
+        weibo_url = weibo_profile_url(weibo_uid)
+        if weibo_url:
+            weibo_link = QPushButton("微博主页")
+            weibo_link.setObjectName("HeroWeiboLink")
+            weibo_link.setIcon(icons.icon("external", "#FFFFFF", 14))
+            weibo_link.setCursor(Qt.PointingHandCursor)
+            weibo_link.setToolTip(f"打开 {m.get('name', '')} 的微博主页（官网公开资料登记的 UID：{weibo_uid}）")
+            weibo_link.setStyleSheet(
+                "QPushButton { background: transparent; color: #FFFFFF; font-weight: 600; padding: 3px 2px; text-align: left; }"
+                "QPushButton:hover { color: #FFE3EE; }"
+            )
+            weibo_link.clicked.connect(
+                lambda checked=False, url=weibo_url: QDesktopServices.openUrl(QUrl(url))
+            )
+            name_row.addWidget(weibo_link, 0, Qt.AlignVCenter)
+        else:
+            missing = QLabel("微博主页 · 暂未找到")
+            missing.setStyleSheet("color: rgba(255, 255, 255, 0.74); font-size: 12px;")
+            missing.setToolTip("官网公开资料未登记该成员的微博 UID，因此不生成推测链接。")
+            name_row.addWidget(missing, 0, Qt.AlignVCenter)
         if m.get("is_manual"):
             name_row.addWidget(tag("人工补录", "gold"))
         if len(m.get("merged_sids") or []) > 0:

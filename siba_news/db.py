@@ -9,7 +9,7 @@ from typing import Any, Iterable
 
 from .config import DEFAULT_RULES, DEFAULT_SETTINGS, PLATFORM_LABEL, data_dir
 from .formatting import now_ts, sha1
-from .member_utils import history_from_json, history_to_json
+from .member_utils import history_from_json, history_to_json, normalize_weibo_uid
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS divisions (
@@ -493,6 +493,15 @@ class Database:
             if not row:
                 return None
             group_rows = [dict(r) for r in c.execute("SELECT * FROM members WHERE id=? OR merged_into=? ORDER BY id", (canon_id, canon_id)).fetchall()]
+        # A merged posting may be the row carrying the official Weibo UID.
+        # Prefer any validated UID from this person's group over the canonical
+        # row's placeholder "0"; never infer an account from a name.
+        if not normalize_weibo_uid(row.get("weibo_uid")):
+            for peer in group_rows:
+                uid = normalize_weibo_uid(peer.get("weibo_uid"))
+                if uid:
+                    row["weibo_uid"] = uid
+                    break
         try:
             row["merged_sids"] = json.loads(row.get("merged_sids") or "[]")
         except Exception:
