@@ -1,4 +1,4 @@
-"""Public, non-authenticated collectors: official roster, news index and Bilibili."""
+"""Public, non-authenticated collectors: official roster, public news/note indexes and Bilibili."""
 from __future__ import annotations
 
 import hashlib
@@ -13,8 +13,9 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime
+from datetime import datetime, timedelta
 from email.utils import parsedate_to_datetime
+from html.parser import HTMLParser
 
 from .config import platform_label
 from .formatting import clean_inline, normalize_title, normalize_url, now_ts, sha1, strip_html, truncate
@@ -24,6 +25,11 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 HEADERS = {"User-Agent": UA, "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.6"}
 OFFICIAL_MEMBERS_URL = "https://h5.48.cn/resource/json/allmembers_0.jsonp?callback=get_members_success"
 BING_RSS = "https://www.bing.com/news/search?q={q}&format=rss"
+NEWS360_SEARCH = "https://news.so.com/ns?q={q}&rank=pdate&src=srp&pn=1"
+SO360_WEB_SEARCH = "https://www.so.com/s?q={q}"
+# One conservative public-index query. Xiaohongshu has no anonymous full-search API;
+# this discovers a few public notes without logging in or bypassing any restriction.
+XHS_INDEX_QUERY = "site:xiaohongshu.com SNH48"
 BILIBILI_HOME = "https://www.bilibili.com/"
 BILIBILI_NAV = "https://api.bilibili.com/x/web-interface/nav"
 BILIBILI_SEARCH = "https://api.bilibili.com/x/web-interface/wbi/search/type"
@@ -38,6 +44,10 @@ WBI_MIXIN_TABLE = (
 
 class CollectError(Exception):
     pass
+
+
+class SourceLimited(CollectError):
+    """The upstream public index served a rate-limit / access-warning page."""
 
 
 def http_get(url: str, timeout: float = 18, max_bytes: int = 4_000_000) -> tuple[bytes, str]:
@@ -329,6 +339,11 @@ def fetch_bilibili_search(keyword: str, page_size: int = 20, timeout: float = 18
 
 
 def fetch_bing_query(query: str, platform_hint: str = "news", timeout: float = 18) -> list[dict]:
+    """Legacy Bing RSS adapter kept for API compatibility only.
+
+    Bing News started redirecting this endpoint to web results. The collector
+    worker no longer calls it: real reporting now comes from 360 News and Bilibili.
+    """
     url = BING_RSS.format(q=urllib.parse.quote_plus(query))
     raw, _ = http_get(url, timeout=timeout, max_bytes=3_000_000)
     text = raw.decode("utf-8", "replace")
@@ -338,6 +353,310 @@ def fetch_bing_query(query: str, platform_hint: str = "news", timeout: float = 1
         if platform_hint and platform_hint != "news":
             it["platform"] = platform_hint
     return items
+
+
+# ---------------------------------------------------------------- 360 public indexes
+class _So360ListParser(HTMLParser):
+    """Small, dependency-free parser for so.com result lists (news and web).
+
+    It keeps only fields needed by the app.  For a news ``li.res-list`` the
+    canonical URL is ``data-url``; for the general web index it is the
+    ``data-mdurl`` attribute on the title anchor.  Nested ``li`` elements are
+    counted so image galleries cannot end an item early.
+    """
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.items: list[dict] = []
+        self._item: dict | None = None
+        self._depth = 0
+        self._in_h3 = False
+        self._cap: dict | None = None
+
+    def _begin(self, name: str, tag: str):
+        if self._cap is None:
+            self._cap = {"name": name, "tag": tag, "parts": []}
+
+    def _end(self):
+        if self._cap is None or self._item is None:
+            self._cap = None
+            return
+        name, text = self._cap["name"], "".join(self._cap["parts"])
+        self._item["fields"].setdefault(name, text)
+        self._cap = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = {str(k).lower(): (v or "") for k, v in attrs}
+        classes = set(attrs.get("class", "").split())
+        tag = tag.lower()
+        if tag == "li":
+            if self._item is not None:
+                self._depth += 1
+            elif "res-list" in classes:
+                self._item = {"attrs": attrs, "fields": {}, "image": "", "anchor_title": ""}
+                self._depth = 1
+            return
+        if self._item is None:
+            return
+        if tag == "a":
+            if attrs.get("data-mdurl") and not self._item["attrs"].get("data-mdurl"):
+                self._item["attrs"]["data-mdurl"] = attrs["data-mdurl"]
+            if attrs.get("title") and not self._item["anchor_title"]:
+                self._item["anchor_title"] = attrs["title"]
+            if self._in_h3:
+                self._begin("title_text", "h3")
+        elif tag == "h3" and "res-title" in classes:
+            self._in_h3 = True
+            self._begin("title_text", "h3")
+        elif tag == "p":
+            if "summary" in classes or "res-comm-con" in classes:
+                self._begin("summary", "p")
+            elif "res-desc" in classes:
+                self._begin("res_desc", "p")
+        elif tag == "cite" and "sitename" in classes:
+            self._begin("sitename", "cite")
+        elif tag == "span" and "time" in classes:
+            self._begin("time", "span")
+        elif tag == "img" and not self._item["image"]:
+            src = attrs.get("src") or attrs.get("data-src") or ""
+            if src.startswith("//"):
+                src = "https:" + src
+            if src.startswith(("http://", "https://")) and (
+                "g-img" in classes or "g-figure" in attrs.get("class", "").lower()
+            ):
+                self._item["image"] = src
+
+    def handle_data(self, data):
+        if self._cap is not None and self._item is not None:
+            self._cap["parts"].append(data)
+
+    def handle_endtag(self, tag):
+        tag = tag.lower()
+        if self._item is None:
+            return
+        if self._cap is not None and tag == self._cap["tag"]:
+            self._end()
+        if tag == "h3":
+            self._in_h3 = False
+        elif tag == "li":
+            self._depth -= 1
+            if self._depth <= 0:
+                self.items.append(self._item)
+                self._item = None
+                self._depth = 0
+                self._in_h3 = False
+                self._cap = None
+
+
+def parse_so360_list(page_html: str) -> list[dict]:
+    """Pure parser shared by 360 News and its general web index."""
+    parser = _So360ListParser()
+    try:
+        parser.feed(str(page_html or ""))
+        parser.close()
+    except Exception as e:
+        raise CollectError(f"360 公开索引 HTML 解析失败：{e}") from e
+    return parser.items
+
+
+def _looks_like_so360_block(page_html: str) -> bool:
+    head = str(page_html or "")[:12000]
+    if "访问异常页面" in head or "访问异常" in head and "so.com" in head:
+        return True
+    # The throttled page is a tiny standalone warning document, unlike result pages.
+    return len(head) < 3000 and "<li" not in head and ("异常" in head or "验证" in head)
+
+
+def _upgrade_360_thumb(url: str) -> str:
+    url = normalize_url(url or "")
+    if not url:
+        return ""
+    # 360 serves the same cached thumbnail at several fixed renditions.
+    return re.sub(r"/dmfd/\d+_\d+_/", "/dmfd/492_328_/", url, count=1)
+
+
+def parse_360_time(text: str, now: float | None = None) -> int:
+    """Resolve 360's absolute/relative Chinese timestamps to a unix timestamp.
+
+    Unknown or empty values return 0 instead of pretending the article is new.
+    """
+    raw = re.sub(r"\s+", " ", clean_inline(text or "")).strip()
+    if not raw:
+        return 0
+    now_ts_value = float(now if now is not None else time.time())
+    now_dt = datetime.fromtimestamp(now_ts_value)
+    if raw in {"刚刚", "刚才", "此刻"}:
+        return int(now_ts_value)
+    m = re.search(r"(\d+)\s*(秒|分钟|小时|天|周)前", raw)
+    if m:
+        n = int(m.group(1))
+        unit = {"秒": 1, "分钟": 60, "小时": 3600, "天": 86400, "周": 604800}[m.group(2)]
+        return int(now_ts_value - n * unit)
+    if raw.startswith("昨天") or raw.startswith("前天"):
+        day_offset = 1 if raw.startswith("昨天") else 2
+        hm = re.search(r"(\d{1,2}):(\d{2})", raw)
+        if hm:
+            dt = (now_dt - timedelta(days=day_offset)).replace(
+                hour=min(23, int(hm.group(1))), minute=min(59, int(hm.group(2))), second=0, microsecond=0
+            )
+            return int(dt.timestamp())
+        return int(now_ts_value - day_offset * 86400)
+    hm_today = re.search(r"(?:今天|今日)\s*(\d{1,2}):(\d{2})", raw)
+    if hm_today:
+        dt = now_dt.replace(hour=min(23, int(hm_today.group(1))), minute=min(59, int(hm_today.group(2))), second=0, microsecond=0)
+        return int(dt.timestamp())
+    m = re.search(r"(\d{4})\s*[年\-/.]\s*(\d{1,2})\s*[月\-/.]\s*(\d{1,2})\s*日?(?:\s*(\d{1,2}):(\d{2}))?", raw)
+    if not m:
+        m2 = re.search(r"(?<!\d)(\d{1,2})[-/](\d{1,2})\s+(\d{1,2}):(\d{2})", raw)
+        if m2:
+            try:
+                dt = datetime(now_dt.year, int(m2.group(1)), int(m2.group(2)), int(m2.group(3)), int(m2.group(4)))
+            except ValueError:
+                return 0
+            if dt.timestamp() > now_ts_value + 86400:
+                try:
+                    dt = dt.replace(year=dt.year - 1)
+                except ValueError:
+                    return 0
+            return int(dt.timestamp())
+        return 0
+    try:
+        dt = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4) or 0), int(m.group(5) or 0))
+    except ValueError:
+        return 0
+    return int(dt.timestamp())
+
+
+def parse_news360(page_html: str, query: str = "", fetched_at: float | None = None) -> list[dict]:
+    """Parse 360 News results into the app's raw news-item shape."""
+    now = now_ts() if fetched_at is None else int(fetched_at)
+    items: list[dict] = []
+    for row in parse_so360_list(page_html):
+        attrs, fields = row["attrs"], row["fields"]
+        if attrs.get("data-from", "").lower() != "news":
+            continue
+        link = normalize_url(attrs.get("data-url") or "")
+        if not link.startswith(("http://", "https://")):
+            continue
+        title = clean_inline(fields.get("title_text") or row.get("anchor_title") or "")
+        if not title:
+            continue
+        published = parse_360_time(fields.get("time") or "", now)
+        if published <= 0:
+            continue
+        summary = truncate(clean_inline(fields.get("summary") or ""), 180)
+        outlet = clean_inline(fields.get("sitename") or "")
+        if not outlet:
+            try:
+                outlet = (urllib.parse.urlparse(link).hostname or "").removeprefix("www.")
+            except Exception:
+                outlet = ""
+        items.append({
+            "title": title,
+            "url": link,
+            "summary": summary,
+            "raw_description": summary,
+            "published_at": published,
+            "author": outlet,
+            "platform": "news360",
+            "platform_hint": "news360",
+            "source_name": f"360资讯 · 检索「{query}」" if query else "360资讯",
+            "query": query,
+            "image_url": _upgrade_360_thumb(row.get("image") or ""),
+            "fetched_at": now,
+            "engagement": {},
+            "collector": "news360",
+        })
+    return items
+
+
+def fetch_news360(query: str, timeout: float = 18) -> list[dict]:
+    url = NEWS360_SEARCH.format(q=urllib.parse.quote_plus(query))
+    raw, ctype = http_get(url, timeout=timeout, max_bytes=3_000_000)
+    text = raw.decode("utf-8", "replace")
+    if _looks_like_so360_block(text):
+        raise SourceLimited("360资讯暂时限制访问，请稍后重试")
+    if ctype and not any(x in ctype.lower() for x in ("html", "text", "xml")):
+        raise CollectError("360资讯返回了非网页内容")
+    return parse_news360(text, query=query)
+
+
+def _xhs_note_url(url: str) -> str:
+    """Accept only public note pages; profiles, searches and off-site URLs are dropped."""
+    try:
+        p = urllib.parse.urlparse(url)
+        host = (p.hostname or "").lower()
+        if p.scheme != "https" or host not in {"www.xiaohongshu.com", "xiaohongshu.com"}:
+            return ""
+        if not re.fullmatch(r"/(?:explore|discovery/item)/[0-9a-fA-F]{16,32}/?", p.path or ""):
+            return ""
+        return normalize_url(url)
+    except Exception:
+        return ""
+
+
+def parse_xiaohongshu_index(page_html: str, fetched_at: float | None = None) -> list[dict]:
+    """Extract public Xiaohongshu note links discovered by 360's general web index."""
+    now = now_ts() if fetched_at is None else int(fetched_at)
+    items: list[dict] = []
+    seen: set[str] = set()
+    for row in parse_so360_list(page_html):
+        attrs, fields = row["attrs"], row["fields"]
+        link = _xhs_note_url(attrs.get("data-mdurl") or "")
+        # Different searches issue different xsec_token values for the same
+        # public note. Deduplicate by the note path, not by those parameters.
+        note_key = link.split("?", 1)[0].rstrip("/")
+        if not link or note_key in seen:
+            continue
+        description = clean_inline(fields.get("res_desc") or fields.get("summary") or "")
+        published = parse_360_time(description, now)
+        if published <= 0:
+            continue
+        title = clean_inline(fields.get("title_text") or row.get("anchor_title") or "")
+        title = re.sub(r"\s*[-–—|]\s*小红书\s*$", "", title).strip()
+        if not title:
+            continue
+        # Remove the leading "2026年10月3日 -" timestamp from the search snippet.
+        snippet = re.sub(
+            r"^\s*(?:\d{4}\s*[年\-/.]\s*\d{1,2}\s*[月\-/.]\s*\d{1,2}\s*日?|\d+\s*[秒分小时天周]前|昨天|前天)\s*(?:[-–—·]\s*)?",
+            "", description.strip(),
+        ).strip()
+        # Search snippets can carry replacement glyphs / stray emoji fragments
+        # from the upstream encoding. Never surface mojibake in news cards.
+        snippet = re.sub(r"[\ufffd\u0600-\u06ff\u0780-\u07ff\ufe0f\u200d]", "", snippet)
+        snippet = re.sub(r"\s+", " ", snippet).strip()
+        if not snippet:
+            snippet = title
+        seen.add(note_key)
+        items.append({
+            "title": title,
+            "url": link,
+            "summary": truncate(snippet, 180),
+            "raw_description": snippet,
+            "published_at": published,
+            "author": "小红书笔记",
+            "platform": "xiaohongshu",
+            "platform_hint": "xiaohongshu",
+            "source_name": "小红书 · 360公开索引",
+            "query": XHS_INDEX_QUERY,
+            "image_url": "",
+            "fetched_at": now,
+            "engagement": {},
+            "collector": "xiaohongshu",
+        })
+    return items
+
+
+def fetch_xiaohongshu_index(query: str = XHS_INDEX_QUERY, timeout: float = 18) -> list[dict]:
+    """Best-effort public discovery of Xiaohongshu notes; never logs in or evades limits."""
+    url = SO360_WEB_SEARCH.format(q=urllib.parse.quote_plus(query))
+    raw, ctype = http_get(url, timeout=timeout, max_bytes=3_000_000)
+    text = raw.decode("utf-8", "replace")
+    if _looks_like_so360_block(text):
+        raise SourceLimited("360网页索引暂时限制访问，小红书公开索引稍后重试")
+    if ctype and not any(x in ctype.lower() for x in ("html", "text", "xml")):
+        raise CollectError("360网页索引返回了非网页内容")
+    return parse_xiaohongshu_index(text)
 
 
 def extract_og_image(article_url: str, timeout: float = 6) -> str:
@@ -414,7 +733,7 @@ def score_heat(item: dict, relations: list[dict], fetched_at: float | None = Non
         freshness *= 0.08
     if age_h > 24 * 365:
         freshness *= 0.25
-    platform_weight = {"bilibili": 4.0, "weibo": 3.5, "toutiao": 3.5, "douyin": 4.0}.get(item.get("platform"), 3.0)
+    platform_weight = {"bilibili": 4.0, "xiaohongshu": 3.8, "news360": 3.5, "weibo": 3.5, "toutiao": 3.5, "douyin": 4.0}.get(item.get("platform"), 3.0)
     # Related-member boosts fade for archive material, so old stage records cannot outrank today's reporting.
     member_score = min(14.0, sum(3.5 if not r.get("ambiguous") else 1.5 for r in relations)) * math.exp(-age_h / (24 * 150))
     eng = item.get("engagement") or {}

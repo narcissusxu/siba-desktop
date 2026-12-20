@@ -401,7 +401,7 @@ class SettingsPage(QWidget):
         root = QVBoxLayout(panel)
         root.setContentsMargins(0, 0, 8, 8)
         root.setSpacing(12)
-        root.addWidget(_heading("数据采集", "只采集公开的官网名单与各平台公开索引，不登录、不绕过访问限制。"))
+        root.addWidget(_heading("数据采集", "当前来源：B站公开搜索、360资讯公开搜索、小红书公开索引与官网名册；不登录、不绕过访问限制。"))
         _, lay = _card(root, "自动采集")
         self.collect_auto = ToggleSwitch(self.settings.get("auto_collect", "1") == "1")
         _row(lay, "后台定时采集", "应用运行时按间隔自动同步；应用未打开时不会在后台驻留。", self.collect_auto)

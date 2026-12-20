@@ -275,8 +275,16 @@ class Database:
                         "INSERT INTO filter_rules(name,rule_type,pattern,enabled,note,is_builtin,created_at,updated_at) VALUES(?,?,?,?,?,1,?,?)",
                         (name, typ, pat, enabled, note, ts, ts),
                     )
-            for key, label in (("douyin", "抖音"), ("bilibili", "B站"), ("toutiao", "今日头条"), ("weibo", "微博"), ("bing", "必应新闻索引"), ("official", "SNH48 GROUP 官网")):
+            for key, label in (("douyin", "抖音"), ("bilibili", "B站"), ("toutiao", "今日头条"), ("weibo", "微博"), ("bing", "360资讯 · 公开搜索（替代原必应通道）"), ("xiaohongshu", "小红书 · 公开索引（非全站搜索）"), ("official", "SNH48 GROUP 官网")):
                 c.execute("INSERT OR IGNORE INTO source_status(source,label,state,message,updated_at) VALUES(?,?,?,?,?)", (key, label, "idle", "尚未采集", 0))
+            # Seamless in-place migration of the old Bing RSS status. Nothing
+            # is deleted: the retired channel's row becomes the 360 source row
+            # and is refreshed honestly on the next synchronisation.
+            c.execute(
+                "UPDATE source_status SET label=?, state='idle', message=?, updated_at=? "
+                "WHERE source='bing' AND (label LIKE '必应%' OR state='error')",
+                ("360资讯 · 公开搜索（替代原必应通道）", "原必应 RSS 通道已替换为 360 资讯公开搜索，同步后显示实测状态", now_ts()),
+            )
             c.commit()
 
     def get_all_settings(self) -> dict:
@@ -869,7 +877,13 @@ class Database:
         self.execute("INSERT INTO source_status(source,label,state,message,last_count,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(source) DO UPDATE SET label=excluded.label,state=excluded.state,message=excluded.message,last_count=excluded.last_count,updated_at=excluded.updated_at", (source, label, state, message[:500], count, now_ts()))
 
     def get_source_statuses(self) -> list[dict]:
-        return self.query("SELECT * FROM source_status ORDER BY source")
+        # Only channels that can actually run are shown. Older placeholder rows
+        # for direct Douyin/Toutiao/Weibo crawling stay untouched in SQLite for
+        # history, but are not presented as active data sources.
+        return self.query(
+            "SELECT * FROM source_status WHERE source IN ('bilibili','bing','xiaohongshu','official') "
+            "ORDER BY CASE source WHEN 'bing' THEN 0 WHEN 'bilibili' THEN 1 WHEN 'xiaohongshu' THEN 2 ELSE 3 END"
+        )
 
     def add_collection_log(self, log: dict) -> int:
         return self.execute("INSERT INTO collection_logs(started_at,finished_at,status,fetched,new_count,filtered_count,duplicate_count,message) VALUES(?,?,?,?,?,?,?,?)", (log.get("started_at", 0), log.get("finished_at", 0), log.get("status", ""), log.get("fetched", 0), log.get("new_count", 0), log.get("filtered_count", 0), log.get("duplicate_count", 0), (log.get("message") or "")[:1000]))

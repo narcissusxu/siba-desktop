@@ -24,7 +24,7 @@ def theme_colors() -> dict:
     return palette(QApplication.instance().property("sibaTheme") or "light")
 
 
-TONE_BY_PLATFORM = {"bilibili": "accent", "douyin": "violet", "weibo": "gold", "toutiao": "danger", "news": "teal", "bing": "teal"}
+TONE_BY_PLATFORM = {"bilibili": "accent", "news360": "gold", "xiaohongshu": "danger", "douyin": "violet", "weibo": "gold", "toutiao": "danger", "news": "teal", "bing": "teal"}
 
 
 class ClickableFrame(QFrame):
@@ -410,7 +410,7 @@ class HotNewsPage(QWidget):
         chips.setSpacing(6)
         chips.addWidget(label("来源", "Faint"))
         self.platform_buttons: dict[str, QPushButton] = {}
-        for key, text, color in [("all", "全部", "accent"), ("news", "综合新闻", "teal"), ("bilibili", "B站", "accent"), ("douyin", "抖音", "violet"), ("weibo", "微博", "gold"), ("toutiao", "头条", "danger")]:
+        for key, text, color in [("all", "全部", "accent"), ("news360", "360资讯", "gold"), ("xiaohongshu", "小红书", "danger"), ("bilibili", "B站", "accent"), ("news", "综合资讯", "teal")]:
             b = ChipButton(text, key)
             b.setChecked(key == "all")
             b.clicked.connect(lambda checked=False, k=key: self._set_platform(k))

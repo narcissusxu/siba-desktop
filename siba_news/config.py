@@ -59,11 +59,14 @@ def default_download_dir() -> str:
 
 
 PLATFORMS = [
-    ("douyin", "抖音", "#3B4259"),
+    ("news360", "360资讯", "#D9682C"),
+    ("xiaohongshu", "小红书", "#FF2442"),
     ("bilibili", "B站", "#FB7299"),
+    ("news", "综合资讯", "#4C7CF3"),
+    # Legacy labels remain for records imported before the source refresh.
+    ("douyin", "抖音", "#3B4259"),
     ("toutiao", "今日头条", "#F05243"),
     ("weibo", "微博", "#F58A2E"),
-    ("news", "综合资讯", "#4C7CF3"),
 ]
 PLATFORM_LABEL = dict((k, v) for k, v, _ in PLATFORMS)
 PLATFORM_COLOR = dict((k, c) for k, _, c in PLATFORMS)

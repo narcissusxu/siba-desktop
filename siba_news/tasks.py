@@ -20,8 +20,9 @@ from PySide6.QtCore import QThread, Signal
 
 from .ai_service import AIError, build_news_messages, chat_completion, parse_article, redact_secret
 from .collectors import (
-    CollectError, HEADERS, MemberMatcher, build_bilibili_queries, build_queries, extract_og_image,
-    fetch_bilibili_search, fetch_bing_query, fetch_official_members, is_relevant, prepare_item,
+    CollectError, HEADERS, MemberMatcher, build_bilibili_queries, build_queries,
+    extract_og_image, fetch_bilibili_search, fetch_news360, fetch_official_members,
+    fetch_xiaohongshu_index, is_relevant, prepare_item,
 )
 from .config import assets_dir, platform_label
 from .filter_engine import FilterEngine
@@ -88,21 +89,22 @@ class CollectWorker(QThread):
             limiter = _RateLimiter(int(settings.get("rate_limit") or 36))
             queries = build_queries()
             bili_queries = build_bilibili_queries()
-            feed_total = len(queries) + len(bili_queries)
+            # Every feed task advances the same determinate progress counter:
+            # Bilibili + each 360 News query + one best-effort Xiaohongshu lookup.
+            feed_total = len(queries) + len(bili_queries) + 1
             feed_done = 0
             platform_counts: dict[str, int] = {}
             platform_errors: dict[str, list[str]] = {}
             raw_items: list[dict] = []
 
-            def run_query(spec):
-                q, hint = spec
+            def run_query(q):
                 if self._cancel.is_set():
-                    return hint, [], ""
+                    return q, [], ""
                 limiter.wait()
                 try:
-                    return hint, fetch_bing_query(q, hint), ""
+                    return q, fetch_news360(q), ""
                 except Exception as e:
-                    return hint, [], str(e)
+                    return q, [], str(e)
 
             # 2) Freshness-first direct Bilibili public video search. Unlike the
             # old Bing site: index (which surfaced years-old pages), this is
@@ -122,17 +124,37 @@ class CollectWorker(QThread):
                 raw_items.extend(bili_items)
                 self.progress.emit({"stage": "feeds", "text": f"资讯检索 {feed_done}/{feed_total} · 已获取 {len(raw_items)} 条", "done": feed_done, "total": feed_total})
 
-            self.progress.emit({"stage": "feeds", "text": f"正在检索公开资讯 · {len(queries)} 个关键词", "done": feed_done, "total": feed_total})
+            # 2a) Best-effort public note discovery runs before the 360 news
+            # batch so our own burst of news queries cannot exhaust the same
+            # public index's tolerance. We only ask for a handful of public
+            # xiaohongshu.com/explore/ pages. No login, cookie replay, signature
+            # forgery or anti-bot bypass is involved.
+            if not self._cancel.is_set():
+                self.progress.emit({"stage": "feeds", "text": "正在查找小红书公开笔记…", "done": feed_done, "total": feed_total})
+                try:
+                    limiter.wait()
+                    xhs_items = fetch_xiaohongshu_index()
+                    platform_counts["xiaohongshu"] = len(xhs_items)
+                    raw_items.extend(xhs_items)
+                except Exception as e:
+                    platform_counts.setdefault("xiaohongshu", 0)
+                    platform_errors.setdefault("xiaohongshu", []).append(str(e))
+                    log.warning("xiaohongshu public index lookup failed: %s", e)
+                feed_done += 1
+                self.progress.emit({"stage": "feeds", "text": f"资讯检索 {feed_done}/{feed_total} · 已获取 {len(raw_items)} 条", "done": feed_done, "total": feed_total})
+
+            self.progress.emit({"stage": "feeds", "text": f"正在检索 360 资讯 · {len(queries)} 个关键词", "done": feed_done, "total": feed_total})
             with ThreadPoolExecutor(max_workers=concurrency) as ex:
-                futures = [ex.submit(run_query, spec) for spec in queries]
+                futures = [ex.submit(run_query, q) for q, _hint in queries]
                 for fut in as_completed(futures):
                     if self._cancel.is_set():
                         break
-                    hint, items, err = fut.result()
+                    q, items, err = fut.result()
                     feed_done += 1
-                    platform_counts[hint] = platform_counts.get(hint, 0) + len(items)
+                    platform_counts["news360"] = platform_counts.get("news360", 0) + len(items)
                     if err:
-                        platform_errors.setdefault(hint, []).append(err)
+                        platform_errors.setdefault("news360", []).append(err)
+                        log.warning("360 news query failed for %s: %s", q, err)
                     raw_items.extend(items)
                     self.progress.emit({"stage": "feeds", "text": f"资讯检索 {feed_done}/{feed_total} · 已获取 {len(raw_items)} 条", "done": feed_done, "total": feed_total})
 
@@ -192,40 +214,63 @@ class CollectWorker(QThread):
                                 summary["photos_added"] += 1
 
             # 3) Persist honest per-platform status. Unavailable platforms are never fabricated.
-            hint_meta = {
-                # Query results are grouped under the "news" hint; the persisted
-                # source row for them is keyed "bing".
-                "news": ("必应新闻索引 · 综合资讯", "ok"),
-                "bilibili": ("B站 · 公开视频搜索（最新发布）", "ok"),
-                "weibo": ("微博 · 公开索引", "limited"),
-                "douyin": ("抖音 · 公开索引", "limited"),
-                "toutiao": ("今日头条 · 公开索引", "limited"),
-            }
-            if "news" not in platform_counts:
-                platform_counts["news"] = 0
-            for hint, (label, empty_state) in hint_meta.items():
-                count = platform_counts.get(hint, 0)
-                errs = platform_errors.get(hint, [])
-                key = "bing" if hint == "news" else hint
-                if count > 0:
-                    state = "ok"
-                    msg = (f"本次实时检索到 {count} 条按发布时间排序的视频候选" if hint == "bilibili"
-                           else f"本次索引到 {count} 条候选（需经相关性与本地规则筛选）")
-                elif errs:
-                    state, msg = ("limited" if key != "bing" else "error"), "；".join(sorted(set(errs)))[:200]
-                elif hint == "bilibili":
-                    state, msg = "empty", "本次实时搜索未返回视频"
-                elif hint != "news":
-                    state, msg = empty_state, "本次公开索引未返回结果；平台直采需授权，未绕过访问限制"
-                else:
-                    state, msg = "empty", "本次未返回新的候选内容"
-                self.db.set_source_status(key, label, state, msg, count)
-                summary["source_status"][key] = {"state": state, "count": count, "message": msg}
+            # 360 News replaces the retired Bing RSS endpoint. The persisted
+            # key remains "bing" for seamless upgrades of existing databases;
+            # the visible label/message make the replacement explicit.
+            news_count = platform_counts.get("news360", 0)
+            news_errs = platform_errors.get("news360", [])
+            if news_count > 0:
+                news_state = "ok"
+                news_msg = f"已通过 360 公开搜索获取 {news_count} 条按发布时间排序的资讯候选（原必应 RSS 通道已替换）"
+                if news_errs:
+                    news_msg += f"；另有 {len(news_errs)} 个关键词暂时受限"
+            elif news_errs:
+                limited_only = all("限制访问" in e or "稍后重试" in e for e in news_errs)
+                news_state = "limited" if limited_only else "error"
+                news_msg = "；".join(sorted(set(news_errs)))[:200]
+            else:
+                news_state, news_msg = "empty", "本次 360 公开搜索未返回带明确发布时间的资讯"
+            self.db.set_source_status("bing", "360资讯 · 公开搜索（替代原必应通道）", news_state, news_msg, news_count)
+            summary["source_status"]["bing"] = {"state": news_state, "count": news_count, "message": news_msg}
 
-            all_failed = (not platform_counts.get("news")) and bool(platform_errors.get("news")) and summary["source_status"].get("official", {}).get("state") == "error"
+            bili_count = platform_counts.get("bilibili", 0)
+            bili_errs = platform_errors.get("bilibili", [])
+            if bili_count > 0:
+                bili_state, bili_msg = "ok", f"本次实时检索到 {bili_count} 条按发布时间排序的视频候选"
+            elif bili_errs:
+                bili_state, bili_msg = "error", "；".join(sorted(set(bili_errs)))[:200]
+            else:
+                bili_state, bili_msg = "empty", "本次实时搜索未返回视频"
+            self.db.set_source_status("bilibili", "B站 · 公开视频搜索（最新发布）", bili_state, bili_msg, bili_count)
+            summary["source_status"]["bilibili"] = {"state": bili_state, "count": bili_count, "message": bili_msg}
+
+            xhs_count = platform_counts.get("xiaohongshu", 0)
+            xhs_errs = platform_errors.get("xiaohongshu", [])
+            if xhs_count > 0:
+                xhs_state = "ok"
+                xhs_msg = f"通过 360 公开索引发现 {xhs_count} 条带明确发布日期的公开笔记候选（非全站搜索）"
+            elif xhs_errs:
+                limited_only = all("限制访问" in e or "稍后重试" in e for e in xhs_errs)
+                xhs_state = "limited" if limited_only else "error"
+                xhs_msg = "；".join(sorted(set(xhs_errs)))[:200]
+            else:
+                xhs_state, xhs_msg = "empty", "本次公开索引未返回带明确发布日期的笔记；小红书暂无匿名全站搜索接口"
+            self.db.set_source_status("xiaohongshu", "小红书 · 公开索引（非全站搜索）", xhs_state, xhs_msg, xhs_count)
+            summary["source_status"]["xiaohongshu"] = {"state": xhs_state, "count": xhs_count, "message": xhs_msg}
+
+            all_failed = news_count == 0 and bool(news_errs) and bili_count == 0 and summary["source_status"].get("official", {}).get("state") == "error"
             finished = now_ts()
             summary["finished_at"] = finished
-            summary["status"] = "error" if all_failed else ("partial" if summary["errors"] or any(v[1] == "error" for v in platform_errors.values()) else "ok")
+            has_source_error = any(v.get("state") == "error" for v in summary["source_status"].values())
+            feeds_only_limited = (
+                news_count == 0 and bili_count == 0 and xhs_count == 0
+                and news_state == "limited" and xhs_state == "limited"
+            )
+            summary["status"] = (
+                "error" if all_failed else
+                "partial" if summary["errors"] or has_source_error else
+                "limited" if feeds_only_limited else "ok"
+            )
             self.db.set_settings({"last_refresh": str(finished)})
             if not all_failed:
                 self.db.set_setting("last_success", str(finished))

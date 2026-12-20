@@ -1082,12 +1082,14 @@ class MainWindow(QMainWindow):
         if notify and not self._pending_close:
             if new_count > 0:
                 extra = f"，过滤 {filtered} 条" if filtered else ""
-                kind = "warning" if status in ("partial", "error") or errors else "success"
+                kind = "warning" if status in ("partial", "error", "limited") or errors else "success"
                 self.toast(f"同步完成：新增 {new_count} 条资讯{extra}" + ("（部分来源暂不可用）" if kind == "warning" else ""), kind, 4200)
             elif errors and status == "error":
                 self.toast("本次同步未成功：" + str(errors[-1])[:70], "error", 4600)
             elif errors:
                 self.toast(f"本次暂无新增，{len(errors)} 个来源暂时不可用", "warning", 4200)
+            elif status == "limited":
+                self.toast("资讯来源暂时受限，本次未获取到新内容，请稍后重试", "warning", 4200)
             else:
                 self.toast("同步完成：暂无新增资讯，已是最新", "info", 3200)
         if self.current == "settings":
