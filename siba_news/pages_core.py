@@ -17,7 +17,7 @@ from .image_cache import AvatarWidget, ImageLabel
 from .member_utils import normalize_weibo_uid, weibo_profile_url
 from .tasks import LiveSearchWorker
 from .theme import palette
-from .widgets import (Banner, ChipButton, EmptyState, IconChip, NewsCard, SearchBox, SegmentedControl, StatCard, ToggleSwitch, clear_layout, hline, icon_button, label, tag)
+from .widgets import (Banner, ChipButton, EmptyState, IconChip, NewsCard, PageJumpControl, SearchBox, SegmentedControl, StatCard, ToggleSwitch, clear_layout, hline, icon_button, label, tag)
 
 
 def theme_colors() -> dict:
@@ -520,6 +520,9 @@ class HotNewsPage(QWidget):
         foot.addWidget(self.prev_btn)
         foot.addWidget(self.page_label)
         foot.addWidget(self.next_btn)
+        self.page_jump = PageJumpControl()
+        self.page_jump.jumpRequested.connect(self._jump_to_page)
+        foot.addWidget(self.page_jump)
         foot.addStretch(1)
         root.addLayout(foot)
         self.refresh(reset_page=False)
@@ -733,6 +736,19 @@ class HotNewsPage(QWidget):
             self.refresh()
             self.scroll.verticalScrollBar().setValue(0)
 
+    def _jump_to_page(self, target: int):
+        """Jump directly to a 1-based page, clamping stale or out-of-range input."""
+        pages = max(1, (int(getattr(self, "total", 0)) + self.page_size - 1) // self.page_size)
+        try:
+            target = int(target)
+        except (TypeError, ValueError):
+            target = self.page + 1
+        target = max(1, min(pages, target))
+        self.page_jump.set_pagination(target, pages)
+        self.page = target - 1
+        self.refresh()
+        self.scroll.verticalScrollBar().setValue(0)
+
     def refresh(self, reset_page: bool = False):
         if reset_page:
             self.page = 0
@@ -807,6 +823,7 @@ class HotNewsPage(QWidget):
         self.page_label.setText(f"第 {self.page + 1} / {pages} 页")
         self.prev_btn.setEnabled(self.page > 0)
         self.next_btn.setEnabled(self.page + 1 < pages)
+        self.page_jump.set_pagination(self.page + 1, pages)
         self._update_collect_state()
         if self.pick_mode:
             self._refresh_pick_bar()

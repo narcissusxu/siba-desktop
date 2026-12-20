@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import (Property, QEasingCurve, QPoint, QPropertyAnimation, QRectF, QSize, Qt, QTimer, Signal)
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPixmap
-from PySide6.QtWidgets import (QAbstractButton, QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSizePolicy, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QAbstractButton, QApplication, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QSizePolicy, QSpinBox, QVBoxLayout, QWidget)
 
 from . import icons
 from .config import platform_label
@@ -286,6 +286,59 @@ class EmptyState(QFrame):
         else:
             d.setMaximumWidth(420)
         lay.addWidget(d, 0, Qt.AlignHCenter)
+
+
+class PageJumpControl(QWidget):
+    """Compact, keyboard-friendly page picker for long result lists.
+
+    Emits a 1-based page number only when the user presses Enter or clicks
+    “跳转”; changing pages through prev/next merely updates the displayed value.
+    """
+
+    jumpRequested = Signal(int)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("PageJumpControl")
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(10, 0, 0, 0)
+        lay.setSpacing(6)
+        lay.addWidget(label("跳至", "Muted"))
+        self.spin = QSpinBox()
+        self.spin.setObjectName("PageJumpSpin")
+        self.spin.setAccessibleName("要跳转的页码")
+        self.spin.setAlignment(Qt.AlignCenter)
+        self.spin.setFixedWidth(78)
+        self.spin.setMinimumHeight(36)
+        self.spin.setRange(1, 1)
+        self.spin.setValue(1)
+        lay.addWidget(self.spin)
+        lay.addWidget(label("页", "Muted"))
+        self.jump_btn = QPushButton("跳转")
+        self.jump_btn.setObjectName("SecondaryButton")
+        self.jump_btn.setAccessibleName("跳转到指定页")
+        self.jump_btn.setCursor(Qt.PointingHandCursor)
+        self.jump_btn.clicked.connect(self._emit_jump)
+        lay.addWidget(self.jump_btn)
+        self.spin.lineEdit().returnPressed.connect(self._emit_jump)
+        self.set_pagination(1, 1)
+
+    def set_pagination(self, current_page: int, total_pages: int):
+        """Sync the 1-based display with the list, enabling only for 2+ pages."""
+        total_pages = max(1, int(total_pages))
+        current_page = max(1, min(total_pages, int(current_page)))
+        self.spin.setRange(1, total_pages)
+        self.spin.setValue(current_page)
+        enabled = total_pages > 1
+        self.spin.setEnabled(enabled)
+        self.jump_btn.setEnabled(enabled)
+        tip = f"输入 1–{total_pages} 的页码，按回车或点击「跳转」" if enabled else "当前结果只有一页"
+        self.spin.setToolTip(tip)
+        self.jump_btn.setToolTip(tip)
+
+    def _emit_jump(self):
+        if self.jump_btn.isEnabled():
+            self.jumpRequested.emit(int(self.spin.value()))
 
 
 class Toast(QFrame):

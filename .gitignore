@@ -26,11 +26,11 @@ dist/
 *.spec
 *.manifest
 
-# Project-specific build / debug outputs
-_dev/build_runs/
-_dev/exe_validation/
-_dev/motion_shots/
-_dev/jump_shots/
+# ============================================
+# Local debug / scratch area (not versioned)
+# ============================================
+_dev/
+._dev/
 
 # ============================================
 # Runtime databases & local state
@@ -41,11 +41,6 @@ _dev/jump_shots/
 *.db-shm
 *.db-wal
 *.db-journal
-
-# Project-specific profile / feature test dirs
-_dev/profile_*/
-_dev/features_*/
-_dev/live*/
 
 # Probe marker files
 .write_probe
@@ -71,11 +66,3 @@ _dev/live*/
 Thumbs.db
 ehthumbs.db
 Desktop.ini
-
-# ============================================
-# Temp / probe artifacts
-# ============================================
-_dev/*.json
-_dev/*.xml
-_dev/*.txt
-_dev/*.js

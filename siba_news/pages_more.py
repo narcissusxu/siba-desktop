@@ -23,7 +23,7 @@ from .pages_core import ClickableFrame, TONE_BY_PLATFORM, page_header, theme_col
 from .security import decrypt_secret
 from .tasks import AIGenerateWorker, PhotoDownloadWorker
 from .widgets import (
-    Banner, ChipButton, EmptyState, IconChip, SearchBox, ToggleSwitch, clear_layout,
+    Banner, ChipButton, EmptyState, IconChip, PageJumpControl, SearchBox, ToggleSwitch, clear_layout,
     hline, icon_button, label, tag,
 )
 
@@ -529,6 +529,9 @@ class GalleryPage(QWidget):
         foot.addWidget(self.prev_btn)
         foot.addWidget(self.page_label)
         foot.addWidget(self.next_btn)
+        self.page_jump = PageJumpControl()
+        self.page_jump.jumpRequested.connect(self._jump_to_page)
+        foot.addWidget(self.page_jump)
         foot.addStretch(1)
         root.addLayout(foot)
         self._populate_filters()
@@ -596,6 +599,19 @@ class GalleryPage(QWidget):
             self.refresh()
             self.scroll.verticalScrollBar().setValue(0)
 
+    def _jump_to_page(self, target: int):
+        """Jump directly to a 1-based page, clamping stale or out-of-range input."""
+        pages = max(1, (int(getattr(self, "total", 0)) + self.page_size - 1) // self.page_size)
+        try:
+            target = int(target)
+        except (TypeError, ValueError):
+            target = self.page + 1
+        target = max(1, min(pages, target))
+        self.page_jump.set_pagination(target, pages)
+        self.page = target - 1
+        self.refresh()
+        self.scroll.verticalScrollBar().setValue(0)
+
     def refresh(self, reset_page: bool = False):
         if reset_page:
             self.page = 0
@@ -624,6 +640,7 @@ class GalleryPage(QWidget):
         self.page_label.setText(f"第 {self.page + 1} / {pages} 页")
         self.prev_btn.setEnabled(self.page > 0)
         self.next_btn.setEnabled(self.page + 1 < pages)
+        self.page_jump.set_pagination(self.page + 1, pages)
         self.download_all_btn.setEnabled(self.total > 0 and not (self.worker is not None and self.worker.isRunning()))
 
     def _open_preview(self, photo_id: int):
@@ -799,9 +816,14 @@ class AIPage(QWidget):
         self.error_banner = Banner("", "danger")
         self.error_banner.hide()
         rl.addWidget(self.error_banner)
+        # Parent the stack and its first page to the (still hidden) right-hand
+        # card before inserting them. A parentless QStackedLayout briefly turns
+        # its first widget into a real top-level window; during a theme rebuild
+        # Windows then paints that blank white 288×235 window above the loading
+        # veil while the old surface fades (the "空白小窗口" flash).
         self.stack = QStackedLayout()
-        self.idle = EmptyState("从一条热点，到一篇有依据的新闻稿", "先在左侧确认报道对象与素材，再点击「开始生成新闻稿」。生成结果会保存在本机历史稿件中。", "sparkles")
-        self.result_view = self._build_result_view()
+        self.idle = EmptyState("从一条热点，到一篇有依据的新闻稿", "先在左侧确认报道对象与素材，再点击「开始生成新闻稿」。生成结果会保存在本机历史稿件中。", "sparkles", parent=right)
+        self.result_view = self._build_result_view(parent=right)
         self.stack.addWidget(self.idle)
         self.stack.addWidget(self.result_view)
         rl.addLayout(self.stack, 1)
@@ -828,8 +850,8 @@ class AIPage(QWidget):
         b.clicked.connect(slot)
         return b
 
-    def _build_result_view(self) -> QWidget:
-        w = QWidget()
+    def _build_result_view(self, parent: QWidget | None = None) -> QWidget:
+        w = QWidget(parent)
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
