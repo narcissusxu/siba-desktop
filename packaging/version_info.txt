@@ -1,0 +1,30 @@
+# UTF-8
+# Windows executable version resource for Siba News Desk.
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers=(1, 0, 3, 0),
+    prodvers=(1, 0, 3, 0),
+    mask=0x3f,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo([
+      StringTable(
+        '080404B0',
+        [StringStruct('CompanyName', 'SibaNewsDesk'),
+         StringStruct('FileDescription', '丝芭偶像热点播报 · 桌面应用'),
+         StringStruct('FileVersion', '1.0.3.0'),
+         StringStruct('InternalName', 'SibaNewsDesk'),
+         StringStruct('LegalCopyright', '仅供个人学习交流；素材与商标归原作者及权利人所有'),
+         StringStruct('OriginalFilename', 'SibaNewsDesk.exe'),
+         StringStruct('ProductName', '丝芭热点播报'),
+         StringStruct('ProductVersion', '1.0.3.0'),
+         StringStruct('Comments', '本地优先的偶像资讯聚合、成员图鉴、热点图集与 AI 新闻稿桌面工具')])
+    ]),
+    VarFileInfo([VarStruct('Translation', [2052, 1200])])
+  ]
+)

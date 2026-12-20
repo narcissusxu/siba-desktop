@@ -1,0 +1,82 @@
+# ============================================
+# Python
+# ============================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+*.egg
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ============================================
+# Virtual environments
+# ============================================
+venv/
+env/
+ENV/
+.venv/
+
+# ============================================
+# PyInstaller / build artifacts
+# ============================================
+build/
+dist/
+*.spec
+*.manifest
+
+# Project-specific build / debug outputs
+_dev/build_runs/
+_dev/exe_validation/
+_dev/motion_shots/
+_dev/jump_shots/
+_dev/shots/
+
+# ============================================
+# Runtime databases & local state
+# ============================================
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Project-specific profile / feature test dirs
+_dev/profile_*/
+_dev/features_*/
+_dev/live*/
+
+# Probe marker files
+.write_probe
+
+# ============================================
+# Logs
+# ============================================
+*.log
+
+# ============================================
+# IDE / editor
+# ============================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ============================================
+# OS
+# ============================================
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ============================================
+# Temp / probe artifacts
+# ============================================
+_dev/*.json
+_dev/*.xml
+_dev/*.txt
+_dev/*.js
