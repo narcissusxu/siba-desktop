@@ -31,7 +31,6 @@ _dev/build_runs/
 _dev/exe_validation/
 _dev/motion_shots/
 _dev/jump_shots/
-_dev/shots/
 
 # ============================================
 # Runtime databases & local state
