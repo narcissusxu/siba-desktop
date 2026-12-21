@@ -23,6 +23,8 @@ _P = {
     "edit": '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
     "plus": '<path d="M12 5v14M5 12h14"/>',
     "minus": '<path d="M5 12h14"/>',
+    "win_max": '<rect x="5" y="5" width="14" height="14" rx="2"/>',
+    "win_restore": '<rect x="3" y="8" width="12" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2"/>',
     "trash": '<path d="M3 6h18M8 6V4h8v2M19 6l-1 15H6L5 6M10 11v6M14 11v6"/>',
     "x": '<path d="M18 6 6 18M6 6l12 12"/>',
     "check": '<path d="m5 12 5 5L20 7"/>',

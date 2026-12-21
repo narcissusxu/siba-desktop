@@ -15,7 +15,7 @@ from .formatting import fmt_datetime, relative_time, safe_filename, truncate
 from .image_cache import AvatarWidget, ImageLabel
 from .security import decrypt_secret
 from .tasks import AIGenerateWorker
-from .theme import palette
+from .theme import palette, scaled_weight
 from .widgets import Banner, ChipButton, EmptyState, IconChip, ToggleSwitch, clear_layout, hline, icon_button, label, tag
 
 
@@ -766,9 +766,9 @@ class AIGenerateDialog(QDialog):
         b.setIconSize(QSize(16, 16))
         b.setCursor(Qt.PointingHandCursor)
         if primary:
-            b.setStyleSheet(f"QPushButton{{background:{self.c['accent']};color:{self.c['onAccent']};border-radius:10px;padding:8px 14px;font-weight:700;}} QPushButton:hover{{background:{self.c['accentHover']};}}")
+            b.setStyleSheet(f"QPushButton{{background:{self.c['accent']};color:{self.c['onAccent']};border-radius:10px;padding:8px 14px;font-weight:{scaled_weight(700)};}} QPushButton:hover{{background:{self.c['accentHover']};}}")
         else:
-            b.setStyleSheet(f"QPushButton{{background:{self.c['card']};color:{self.c['text']};border:1px solid {self.c['borderStrong']};border-radius:10px;padding:7px 12px;font-weight:600;}} QPushButton:hover{{border-color:{self.c['accent']};color:{self.c['accentText']};}}")
+            b.setStyleSheet(f"QPushButton{{background:{self.c['card']};color:{self.c['text']};border:1px solid {self.c['borderStrong']};border-radius:10px;padding:7px 12px;font-weight:{scaled_weight(600)};}} QPushButton:hover{{border-color:{self.c['accent']};color:{self.c['accentText']};}}")
         b.clicked.connect(slot)
         idx = self.actions.indexOf(self.generate_btn)
         self.actions.insertWidget(max(0, idx), b)

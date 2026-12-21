@@ -2,9 +2,9 @@
 
 面向 SNH48 GROUP 粉丝与内容创作者的一款 **Windows 桌面资讯工作台**：把热点聚合、成员图鉴、图集收藏、成员档案维护、AI 辅助写稿与新闻稿导出放进同一个本地优先的应用里。界面采用浆果玫红品牌色，支持明亮 / 黑夜 / 跟随系统主题。
 
-> 版本：1.0.7　｜　界面与打包语言：简体中文　｜　仅支持 64 位 Windows 10 / 11
+> 版本：1.0.8　｜　界面与打包语言：简体中文　｜　仅支持 64 位 Windows 10 / 11
 
-![首页概览](_dev/shots/01_home_light.png)
+![首页概览 · 无边框圆角窗口与背景粒子](_dev/chrome_v108_shots/01_normal_light_particles_on.png)
 
 ## 一、直接使用（免安装）
 
@@ -24,20 +24,18 @@
 | 成员百科 | 771 条官网名册记录自动按「姓名＋生日＋加入日期」归并为 753 位成员，一人一档；同一成员在不同队伍的官方任职合并展示，经历按时间合并去重到同一档案页的「履历时间线」；按姓名 / 拼音 / 别名搜索，按团体 / 队伍 / 在团状态筛选；支持人工新增、编辑与纠错，并可把成员设为报道对象直接进入 AI 写稿；详情「近期相关资讯」标题旁的「前往热点聚合检索」可一键带入成员姓名并发起热点检索；成员姓名右侧仅依据官网名册登记的微博数字 UID 展示「微博主页」链接，点击用系统默认浏览器打开 `https://weibo.com/u/{UID}`，未登记时明确显示「微博主页 · 暂未找到」，绝不按姓名猜号或编造地址 |
 | 丝芭图集 | 官方公式照与资讯配图瀑布式卡片；按标题 / 成员 / 来源搜索、按成员与来源筛选；分页底栏同样支持页码直达；大图预览（缩放、适配、拖动、左右切换）；单张下载、筛选结果批量下载；文件名模板可自定义 |
 | AI 创作台 | 从热点多选带入或载入最新 5 条素材；确认 / 切换报道对象、逐条开关转写素材；调整温度、目标篇幅与本次写作提示词；OpenAI 兼容接口（预置 DeepSeek、智谱 GLM、自定义）；连接测试；生成结果 Markdown 预览；历史稿件查看；复制纯文本 / Markdown、导出 `.md` |
-| 设置 | 外观与主题、界面字体 / 字号 / 动效；采集并发、限速、间隔与自动采集；内容过滤规则与屏蔽名单；AI 配置与提示词；下载目录、命名模板与缓存管理；关于应用与数据目录 |
-| 任务体验 | 后台线程采集与请求不卡界面；卡页切换时展示品牌光环与磨砂遮罩，连续切页只落最后一个目标；切换明暗主题时以目标配色全窗过渡、逐页分批重建样式并保留当前页；实时搜索与热点同步期间在内容区右下常驻动态进度胶囊，随阶段更新关键词、排队状态与抓取进度；完成 / 失败提示；窗口尺寸较小时自动调整网格列数；偏好即时落盘 |
+| 设置 | 外观与主题、界面字体 / 字号 / 字重（纤细、标准、半粗、粗体）/ 动效、背景粒子开关；采集并发、限速、间隔与自动采集；内容过滤规则与屏蔽名单；AI 配置与提示词；下载目录、命名模板与缓存管理；关于应用与数据目录 |
+| 任务体验 | 无边框原生窗口：品牌、拖动手柄与最小化 / 最大化 / 关闭控件都在同一条渐变色标题栏里，标题栏与侧栏、内容区连续相接；普通窗口带大圆角与柔和投影，可拖动边缘 / 四角缩放，最大化时自动铺满工作区；内容底层可选漂浮柔光粒子，可随时关闭并停止动画；后台线程采集与请求不卡界面；卡页切换时展示品牌光环与磨砂遮罩，连续切页只落最后一个目标；切换明暗主题时以目标配色全窗过渡、逐页分批重建样式并保留当前页；实时搜索与热点同步期间常驻动态进度胶囊，随阶段更新关键词、排队状态与抓取进度；完成 / 失败提示；窗口尺寸较小时自动调整网格列数；偏好即时落盘 |
 
 ### 界面预览
 
-| 热点聚合 | 成员图鉴 |
+| 首页概览 · 浅色 / 标准字重 / 粒子开启 | 外观与主题 · 深色 / 半粗 / 粒子开启 |
 | --- | --- |
-| ![热点聚合](_dev/shots/02_hot_light.png) | ![成员图鉴](_dev/shots/03_members_light.png) |
-| **丝芭图集** | **AI 创作台** |
-| ![丝芭图集](_dev/shots/04_gallery_light.png) | ![AI 创作台](_dev/shots/05_ai_light.png) |
-| **设置 · 深色模式** | **成员详情** |
-| ![设置](_dev/shots/06_settings_light.png) | ![成员详情](_dev/shots/12_member_detail.png) |
+| ![首页概览](_dev/chrome_v108_shots/01_normal_light_particles_on.png) | ![深色外观设置](_dev/chrome_v108_shots/04_appearance_dark_semibold_particles_on.png) |
+| **首页概览 · 半粗字重** | **最大化 · 深色 / 粒子背景** |
+| ![半粗字重首页](_dev/chrome_v108_shots/03_home_semibold.png) | ![最大化](_dev/chrome_v108_shots/05_maximized_dark.png) |
 
-更多真实渲染截图（深色模式、多选状态、AI 生成结果、响应式宽度）位于 `_dev/shots/`。
+更多真实渲染截图：本轮无边框外观与字重回归位于 `_dev/chrome_v108_shots/`，实际桌面合成效果见 `_dev/chrome_native_clean_crop.png`；历史功能截图位于 `_dev/shots/`、`_dev/jump_shots/`、`_dev/source_shots/` 等目录。
 
 ## 二、AI 配置说明
 
@@ -98,7 +96,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 - 输出：`dist\SibaNewsDesk.exe`（实测约 74 MB，单文件、内嵌 Python 解释器、PySide6 / Qt 插件、OpenSSL、SQLite、全部矢量图标与离线资源）。
 - 脚本强制校验 Python 路径为 `D:\code\miniforge\pac\envs\sd310\python.exe`，不会调用其它解释器。
 - 每次构建使用 `_dev\build_runs\pyinstaller_<时间戳>` 全新工作目录，**不执行 `--clean`，不删除任何已有文件**；如果 `dist` 已有同名 exe，会先移动到 `dist\_archive\<时间戳>\` 保留，再生成新版本。
-- 使用 `packaging\app.ico` 与 `packaging\version_info.txt` 写入程序图标和 1.0.7.0 版本资源。
+- 使用 `packaging\app.ico` 与 `packaging\version_info.txt` 写入程序图标和 1.0.8.0 版本资源。
 - 构建依赖见 `requirements-build.txt`（PyInstaller + PySide6）。图标源文件 `packaging\app_icon.png` 仅用于生成 ico，不是运行时输入。
 
 ### 独立验证方法
@@ -134,7 +132,8 @@ pro17SibaNews/
 │   ├── ai_service.py               # OpenAI 兼容请求、错误分类、Markdown 生成
 │   ├── tasks.py                    # 采集 / AI 测试与生成 / 图片下载的后台线程
 │   ├── image_cache.py              # 异步图片缓存、圆形头像与圆角封面
-│   ├── icons.py / theme.py         # 内嵌 SVG 图标库、双主题样式表
+│   ├── icons.py / theme.py         # 内嵌 SVG 图标库、双主题样式表、字重缩放
+│   ├── window_chrome.py            # 自绘圆角窗体、融合标题栏、窗口按钮、粒子层
 │   ├── widgets.py                  # 通用控件、资讯卡片、Toast 等
 │   ├── dialogs.py                  # 资讯详情、成员撰写确认、历史稿件等
 │   ├── pages_core.py               # 首页、热点聚合、成员百科
@@ -170,6 +169,8 @@ pro17SibaNews/
 - **v1.0.6 打包后实测**：隔离冷启动验证报告为 `_dev/exe_validation/report_standalone_v110.json`（2.61 秒出现主窗口，嵌入解释器与依赖全部来自 `_MEI` 临时目录，无 sd310 / 源码模块，干净退出，SQLite 完整性 `ok`）。在最终自包含副本中实际切换深色主题，并以独立桌面录屏复核：主题过渡连续帧 151–174 中不再出现白色小窗或亮色矩形；同尺度下修复前实拍最长近白连续块为 36 个采样列，修复后的遮罩帧最大仅 2 列（仅加载文字/高光）。对照材料：`_dev/packaged_theme_capture_1/sheet_zoom_158_179.png`（修复前）、`_dev/packaged_theme_afterfix_v106/sheet_packaged_v106.png`（修复后）、`_dev/v106_shots/05-07_packaged_*.jpg`。在打包程序中进入热点聚合（54 条 / 5 页）：输入 4 并点击跳转后页码变为「第 4 / 5 页」且卡片内容更新；双击页码框后键入 5 并按 Enter，直接到达「第 5 / 5 页」，下一页按钮自动禁用。截图位于 `_dev/exe_validation/v106_final_shots/`。
 - **v1.0.7 Windows 文本清晰度优化**：应用入口在创建 Qt 窗口前请求原生 GDI ClearType 光栅器（`QT_QPA_PLATFORM=windows:nodirectwrite`，仍尊重用户显式设置的 Qt 平台），让小字号中文笔画吸附像素网格，避免 DirectWrite 分数步进造成的发虚、锯齿感。同时提升浅/深色主题的辅助文字对比度：白天 `muted` #8E7B86 → #6F5B66（白底对比 3.94 → 6.24）、`faint` #B6A5AE → #93808C（2.34 → 3.68），正文/次级文字也适当加深；深色 `muted`/`faint` 提升至 7.02 / 4.38。`_dev/test_font_rendering_v107.py` 验证了入口策略、显式平台尊重和对比度，并在等线（DengXian，用户截图所用字体）大号白天 2529×1357、微软雅黑 UI 标准深色 125%、Noto Sans SC 特大白天 175% 下实渲通过，日志 `_dev/test_font_rendering_v107.log`。用户截图同尺寸对照见 `_dev/font_diag/crops/before_after_wide_text_2x.png`，字体引擎实验保存在 `_dev/font_diag/`（仅诊断资料，不属于运行时依赖）。
 - **v1.0.7 最终打包验证**：`dist/SibaNewsDesk.exe` 73.58 MB，SHA-256 `500399fa3693c17e8f83668113c68886d512ef5797c6f319022e272a426faebd`，Windows 文件/产品版本资源 `1.0.7.0`。复制到 `_dev/exe_validation_v107/portable_v112/`，在清除 PYTHON/CONDA/VIRTUAL_ENV/PIP/QT 等变量、仅保留系统 PATH 的隔离环境中冷启动 2.54 秒出现主窗口；冻结进程日志确认 `frozen=True`、`rasterizer_platform=windows:nodirectwrite`、`Qt=6.9.2`，无异常堆栈。打包界面实际切换深色并确认按钮、遮罩与成功提示正常；SQLite `integrity_check=ok`，753 位去重成员、54 条初始资讯；测试后正常关闭，无残留进程。完整报告 `_dev/exe_validation_v107/report_standalone_v112.json`，运行日志 `_dev/exe_validation_v107/standalone_v112_app_final.log`。
+- **v1.0.8 融合窗口、大圆角、背景粒子与自定义字重**：新增 `window_chrome.py`，普通窗口采用无边框透明顶层、14 px 投影边距与 24 px 圆角，品牌区和自绘最小化 / 最大化（还原）/ 关闭按钮与侧栏、内容共用连续渐变标题栏；边缘与四角提供原生命中区（支持真实鼠标缩放、标题栏拖动与双击最大化，最大化时去掉圆角/投影并占满工作区）。内容底层为自绘粒子层，默认开启，可在「设置 → 外观与主题 → 背景粒子」关闭并停止计时动画；不拦截鼠标。新增四档整体字重：纤细 / 标准 / 半粗 / 粗体，默认标准与旧版样式表逐字节一致；调整后全应用普通正文、标题、按钮同步变化且立即落盘，重启保留。`_dev/test_chrome_v108.py` 的 **37 项**确定性检查全部通过（含字重缩放与边界、原始标准 CSS、透明窗口、标题栏按钮、粒子运动/关闭、完整命中区矩阵、主题重建、最大化/还原、重启恢复）；截图 `_dev/chrome_v108_shots/`，日志 `_dev/test_chrome_v108.log`。
+- **v1.0.8 原生交互与最终打包验证**：在真实桌面合成下复核了透明投影边距、24 px 大圆角、渐变标题栏与粒子层；用系统指针实际验证了标题栏拖动（窗口位移 45×30 px）、右下角拖动缩放（1468×928 → 1403×954）以及最大化、还原、最小化、关闭。最终 `dist/SibaNewsDesk.exe` 为 **77,171,675 字节（73.6 MB）**，SHA-256 `593d9bdc86ef18861eb2342ec592fb5dc1b0e82fec3e3404b33632824f1bc075`，文件 / 产品版本资源 `1.0.8.0`。复制到 `_dev/exe_validation_v108/portable_v113/`，清除 PYTHON / CONDA / VIRTUAL_ENV / PIP / QT 等变量并仅保留系统 PATH 后冷启动 **2.57 秒**出现主窗口；冻结日志确认 `frozen=True`、`rasterizer_platform=windows:nodirectwrite`，SQLite `integrity_check=ok`（753 位去重成员、54 条离线资讯），无异常堆栈。对冻结窗口逐点验证了透明投影区 / 标题栏 / 正文 / 四边 / 四角的原生命中值，随后在打包程序中真实点击最大化 / 还原 / 最小化；通过界面实际切换深色、选择「粗体」并关闭「背景粒子」，读取隔离数据库确认 `theme=dark`、`font_weight=bold`、`particles=0`，关闭并从同一隔离目录重启后外观、粗体与粒子关闭状态均保留。隔离冷启动截图 `_dev/exe_validation_v108/standalone_v113_native_desktop_crop.png`，报告 `_dev/exe_validation_v108/report_partial_v113.json`，打包后状态截图位于 `_dev/exe_validation_v108/`。
 
 > 说明：AI 生成链路在自动化测试中使用本地兼容 mock 验证协议、解析、落库与界面；没有可用的真实厂商 API Key 时不会产生付费调用。填入自己的 Key 并在「AI 配置」测试成功即可实际生成。
 

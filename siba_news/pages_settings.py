@@ -28,6 +28,7 @@ from .image_cache import store
 from .pages_core import TONE_BY_PLATFORM, page_header, theme_colors
 from .security import decrypt_secret, encrypt_secret, is_encrypted
 from .tasks import AITestWorker
+from .theme import FONT_WEIGHT_BASE, FONT_WEIGHT_LABEL, resolve_font_weight, scaled_weight
 from .widgets import Banner, ChipButton, SegmentedControl, ToggleSwitch, clear_layout, hline, icon_button, label, set_tag, tag
 
 
@@ -78,7 +79,7 @@ def _card(parent_layout: QVBoxLayout, title: str = "", desc: str = "") -> tuple[
     return frame, lay
 
 
-def _row(layout: QVBoxLayout | QHBoxLayout, title: str, desc: str, control: QWidget, wrap: bool = True):
+def _pref_cell(title: str, desc: str, control: QWidget, wrap: bool = True) -> QWidget:
     row = QWidget()
     h = QHBoxLayout(row)
     h.setContentsMargins(0, 2, 0, 2)
@@ -91,7 +92,11 @@ def _row(layout: QVBoxLayout | QHBoxLayout, title: str, desc: str, control: QWid
         col.addWidget(d)
     h.addLayout(col, 1)
     h.addWidget(control, 0, Qt.AlignVCenter)
-    layout.addWidget(row)
+    return row
+
+
+def _row(layout: QVBoxLayout | QHBoxLayout, title: str, desc: str, control: QWidget, wrap: bool = True):
+    layout.addWidget(_pref_cell(title, desc, control, wrap))
 
 
 def _combo(items: list[tuple[str, str]], current: str = "") -> QComboBox:
@@ -203,6 +208,7 @@ class SettingsPage(QWidget):
         self._theme = self.settings.get("theme") if self.settings.get("theme") in ("light", "dark", "system") else "light"
         raw_size = str(self.settings.get("font_size") or "standard")
         self._font_size = raw_size if raw_size in FONT_SCALES else next((k for k, v in FONT_SCALES.items() if str(v) == raw_size), "standard")
+        self._font_weight = resolve_font_weight(self.settings)
         self._ai_provider = "deepseek"
         self._ai_worker: AITestWorker | None = None
         self._ai_testing = False
@@ -324,15 +330,41 @@ class SettingsPage(QWidget):
         self.font_combo.setMinimumWidth(226)
         self.font_combo.setMinimumHeight(36)
         self.font_combo.currentTextChanged.connect(lambda _: self._save_appearance())
-        _row(lay, "界面字体", "优先使用本机已安装的中文字体；未安装时由系统自动回退，不影响显示。", self.font_combo)
         self.size_seg = SegmentedControl([(k, FONT_SCALE_LABEL[k]) for k in ("small", "standard", "large", "xlarge")], self._font_size)
         self.size_seg.setMinimumWidth(300)
         self.size_seg.changed.connect(self._pick_font_size)
-        _row(lay, "字号", "同时调整正文、卡片标题与统计数据，AI 编辑器的编辑区跟随系统字体设置。", self.size_seg)
+        # Pair related preferences on one line to keep the appearance panel
+        # compact even with the extra weight and particle controls.
+        font_row = QWidget()
+        fr = QHBoxLayout(font_row)
+        fr.setContentsMargins(0, 0, 0, 0)
+        fr.setSpacing(22)
+        fr.addWidget(_pref_cell("界面字体", "优先使用本机已安装的中文字体，未安装时自动回退。", self.font_combo), 1)
+        fr.addWidget(_pref_cell("字号", "同时调整正文、标题与统计数字的大小。", self.size_seg), 1)
+        lay.addWidget(font_row)
+        self.weight_seg = SegmentedControl(
+            [(k, FONT_WEIGHT_LABEL[k]) for k in ("light", "standard", "semibold", "bold")],
+            self._font_weight,
+        )
+        self.weight_seg.setMinimumWidth(300)
+        self.weight_seg.setToolTip("整体调整字体粗细；标题与正文之间的层级关系会保持不变")
+        self.weight_seg.changed.connect(self._pick_font_weight)
+        _row(lay, "字体字重", "整体调整笔画粗细：纤细更轻盈，半粗与粗体更醒目，标题层级自动保留。", self.weight_seg)
+
+        toggles = QWidget()
+        th = QHBoxLayout(toggles)
+        th.setContentsMargins(0, 0, 0, 0)
+        th.setSpacing(22)
         self.motion_switch = ToggleSwitch(bool(int(self.settings.get("motion", "1") or 1)))
         self.motion_switch.setToolTip("关闭后，按钮高亮、页面切换与加载光效将不再播放动画")
         self.motion_switch.toggled.connect(lambda _: self._save_appearance())
-        _row(lay, "界面动效", "开启按钮高亮、侧栏光效等轻量动效；关闭后切换更干脆，也更省电。", self.motion_switch)
+        th.addWidget(_pref_cell("界面动效", "开启页面过渡、加载动画与按钮高亮等轻量效果。", self.motion_switch), 1)
+        raw_particles = str(self.settings.get("particles", "1")).strip().lower()
+        self.particles_switch = ToggleSwitch(raw_particles not in ("0", "false", "off", "no"))
+        self.particles_switch.setToolTip("关闭后立即隐藏内容底层的柔光粒子，并停止粒子动画")
+        self.particles_switch.toggled.connect(lambda _: self._save_appearance())
+        th.addWidget(_pref_cell("背景粒子", "在内容底层漂浮的柔光粒子；关闭后立即隐藏并暂停动画。", self.particles_switch), 1)
+        lay.addWidget(toggles)
 
         _, lay = _card(root, "实时预览")
         preview = QFrame()
@@ -382,14 +414,21 @@ class SettingsPage(QWidget):
         self._font_size = key
         self._save_appearance()
 
+    def _pick_font_weight(self, key: str):
+        if key in FONT_WEIGHT_BASE:
+            self._font_weight = key
+            self._save_appearance()
+
     def _save_appearance(self):
-        if not hasattr(self, "font_combo") or not hasattr(self, "motion_switch"):
+        if not hasattr(self, "font_combo") or not hasattr(self, "motion_switch") or not hasattr(self, "particles_switch"):
             return
         values = {
             "theme": self._theme,
             "font_family": self.font_combo.currentText().strip() or "Microsoft YaHei UI",
             "font_size": self._font_size,
+            "font_weight": self._font_weight,
             "motion": "1" if self.motion_switch.isChecked() else "0",
+            "particles": "1" if self.particles_switch.isChecked() else "0",
         }
         self.db.set_settings(values)
         self.settings.update(values)

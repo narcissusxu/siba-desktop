@@ -89,6 +89,7 @@ class LoadingOverlay(QWidget):
         self._started = 0.0
         self._min_ms = 260
         self._hiding = False
+        self._clip_shape: QPainterPath | None = None
 
         self._timer = QTimer(self)
         self._timer.setInterval(16)
@@ -215,6 +216,16 @@ class LoadingOverlay(QWidget):
         self._veil = 0.0
         self.hide()
 
+    def set_clip_shape(self, shape):
+        """Clip the veil to the rounded window surface (shape in parent coords)."""
+        if shape is None:
+            self._clip_shape = None
+        else:
+            local = QPainterPath(shape)
+            local.translate(-self.x(), -self.y())
+            self._clip_shape = local
+        self.update()
+
     # ---------------- painting
     def paintEvent(self, event):
         if not self._title:
@@ -225,6 +236,8 @@ class LoadingOverlay(QWidget):
             return
         p = QPainter(self)
         p.setRenderHints(QPainter.Antialiasing | QPainter.TextAntialiasing | QPainter.SmoothPixmapTransform, True)
+        if self._clip_shape is not None:
+            p.setClipPath(self._clip_shape)
         w, h = float(self.width()), float(self.height())
         bg = QColor(c["bg"])
         bg.setAlpha(255 if self._full else int(244 * veil))

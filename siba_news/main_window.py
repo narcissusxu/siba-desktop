@@ -6,10 +6,12 @@ import os
 import re
 import sys
 import time
+import ctypes
+from ctypes import wintypes
 from datetime import datetime
 
 from PySide6.QtCore import QEvent, QPoint, QRect, QRectF, QSize, Qt, QTimer, QUrl, Signal
-from PySide6.QtGui import QColor, QDesktopServices, QFont, QIcon, QLinearGradient, QPainter, QPainterPath, QPixmap
+from PySide6.QtGui import QColor, QCursor, QDesktopServices, QFont, QIcon, QLinearGradient, QPainter, QPainterPath, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QMainWindow,
     QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget,
@@ -25,8 +27,14 @@ from .pages_core import HomePage, HotNewsPage, MembersPage
 from .pages_more import AIPage, GalleryPage
 from .pages_settings import SettingsPage
 from .tasks import CollectWorker
-from .theme import apply_theme, palette, resolve_palette_name
+from .theme import (
+    FONT_WEIGHT_BASE, apply_theme, palette, resolve_font_weight, resolve_palette_name,
+)
 from .widgets import Banner, Toast, icon_button, label, tag
+from .window_chrome import (
+    ParticleField, SHADOW_MARGIN, SIDEBAR_WIDTH, TITLEBAR_HEIGHT, WINDOW_RADIUS,
+    WindowRoot, WindowSurface, WindowTitleBar,
+)
 
 
 def app_icon() -> QIcon:
@@ -405,10 +413,13 @@ class MainWindow(QMainWindow):
         self._transition_seq = 0
         self._transition_token = 0
         self._pending_transition: tuple[int, str, object, bool] | None = None
+        self._chrome_maximized = False
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(app_icon())
-        self.setMinimumSize(1180, 740)
-        self.resize(1440, 900)
+        self.setWindowFlags(Qt.Window | Qt.FramelessWindowHint)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.setMinimumSize(1180 + SHADOW_MARGIN * 2, 740 + SHADOW_MARGIN * 2)
+        self.resize(1440 + SHADOW_MARGIN * 2, 900 + SHADOW_MARGIN * 2)
 
         self.auto_timer = QTimer(self)
         self.auto_timer.setSingleShot(True)
@@ -440,16 +451,43 @@ class MainWindow(QMainWindow):
         self._finish_ui()
 
     def _create_ui_shell(self):
-        root = QWidget()
-        root.setObjectName("AppRoot")
+        root = WindowRoot()
+        self.window_root = root
         self.setCentralWidget(root)
-        outer = QHBoxLayout(root)
-        outer.setContentsMargins(0, 0, 0, 0)
+        outer = QVBoxLayout(root)
+        outer.setContentsMargins(SHADOW_MARGIN, SHADOW_MARGIN, SHADOW_MARGIN, SHADOW_MARGIN)
         outer.setSpacing(0)
+        self._outer_layout = outer
+        surface = WindowSurface(root, self._colors(), WINDOW_RADIUS)
+        self.window_surface = surface
+        surface.installEventFilter(self)
+        outer.addWidget(surface)
+        sl = QVBoxLayout(surface)
+        sl.setContentsMargins(0, 0, 0, 0)
+        sl.setSpacing(0)
+        self._surface_layout = sl
+        self.titlebar = WindowTitleBar(self, surface)
+        sl.addWidget(self.titlebar)
+        body = QWidget(surface)
+        body.setObjectName("AppBody")
+        body.setAttribute(Qt.WA_TranslucentBackground, True)
+        body.setAutoFillBackground(False)
+        self._body = body
+        inner = QHBoxLayout(body)
+        inner.setContentsMargins(0, 0, 0, 0)
+        inner.setSpacing(0)
         self.sidebar = self._build_sidebar()
-        outer.addWidget(self.sidebar)
+        inner.addWidget(self.sidebar)
         self.stack = QStackedWidget()
-        outer.addWidget(self.stack, 1)
+        self.stack.setStyleSheet("QStackedWidget{background:transparent;border:none;}")
+        inner.addWidget(self.stack, 1)
+        sl.addWidget(body, 1)
+        self.particles = ParticleField(
+            surface, self._colors(),
+            enabled=self._particles_enabled() and self._motion_enabled(),
+            left_reserved=SIDEBAR_WIDTH, top_reserved=TITLEBAR_HEIGHT,
+        )
+        self._refresh_window_chrome()
         self.pages = {}
         self.gallery_page = None
         self.ai_page = None
@@ -487,28 +525,8 @@ class MainWindow(QMainWindow):
         side.setObjectName("Sidebar")
         side.setFixedWidth(232)
         lay = QVBoxLayout(side)
-        lay.setContentsMargins(18, 24, 18, 18)
+        lay.setContentsMargins(18, 14, 18, 18)
         lay.setSpacing(5)
-
-        brand = QHBoxLayout()
-        brand.setSpacing(10)
-        logo_holder = QLabel()
-        logo_holder.setFixedSize(44, 44)
-        logo_holder.setAlignment(Qt.AlignCenter)
-        logo_holder.setStyleSheet("background: rgba(255,255,255,0.10); border-radius: 13px;")
-        logo_holder.setPixmap(icons.pixmap("logo", c["accent"], 30))
-        brand.addWidget(logo_holder)
-        names = QVBoxLayout()
-        names.setSpacing(1)
-        title = QLabel("丝芭热点播报")
-        title.setObjectName("BrandTitle")
-        names.addWidget(title)
-        sub = QLabel("SIBA NEWS DESK")
-        sub.setObjectName("BrandSub")
-        names.addWidget(sub)
-        brand.addLayout(names, 1)
-        lay.addLayout(brand)
-        lay.addSpacing(24)
 
         def add_section(text: str):
             sec = QLabel(text)
@@ -614,6 +632,106 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------ navigation
     def _motion_enabled(self) -> bool:
         return str(self.settings.get("motion", "1")).strip().lower() not in ("0", "false", "off", "no")
+
+    def _particles_enabled(self) -> bool:
+        return str(self.settings.get("particles", "1")).strip().lower() not in ("0", "false", "off", "no")
+
+    def _refresh_window_chrome(self):
+        """Re-tint every piece of custom chrome without rebuilding the window."""
+        root = getattr(self, "window_root", None)
+        surface = getattr(self, "window_surface", None)
+        titlebar = getattr(self, "titlebar", None)
+        if root is None or surface is None or titlebar is None:
+            return
+        c = self._colors()
+        hard_max = bool(getattr(self, "_chrome_maximized", False))
+        radius = 0 if hard_max else WINDOW_RADIUS
+        margin = 0 if hard_max else SHADOW_MARGIN
+        root.set_chrome_palette(c)
+        root.set_frame_state(margin, radius, hard_max)
+        if hasattr(self, "_outer_layout"):
+            self._outer_layout.setContentsMargins(margin, margin, margin, margin)
+        surface.set_chrome_palette(c)
+        surface.set_radius(radius)
+        titlebar.set_palette(c, radius)
+        if hasattr(self, "sidebar"):
+            self.sidebar.setStyleSheet(
+                f"QFrame#Sidebar{{background:{c['sidebar']};border:none;border-bottom-left-radius:{int(radius)}px;}}"
+            )
+        particles = getattr(self, "particles", None)
+        if particles is not None:
+            particles.set_chrome_palette(c)
+            particles.setGeometry(surface.rect())
+            particles.lower()
+
+    def _apply_window_state(self):
+        hard_max = bool(self.isMaximized() or self.isFullScreen())
+        if hard_max == bool(getattr(self, "_chrome_maximized", False)) and hasattr(self, "_outer_layout"):
+            # State did not change, but the first call still needs to tint the chrome.
+            pass
+        self._chrome_maximized = hard_max
+        self._refresh_window_chrome()
+        self._position_overlays()
+        self.update()
+
+    def _toggle_maximize(self):
+        if self.isMaximized() or self.isFullScreen():
+            self.showNormal()
+        else:
+            self.showMaximized()
+
+    # Win32 non-client hit-test results. Keeping this as a small pure helper
+    # makes resize grips and draggable caption areas straightforward to test.
+    def _native_hit_test(self, local: QPoint) -> int:
+        surface = getattr(self, "window_surface", None)
+        if surface is None:
+            return 1
+        origin = surface.mapTo(self, QPoint(0, 0))
+        sr = QRect(origin, surface.size())
+        if not sr.contains(local):
+            return -1  # HTTRANSPARENT for the painted shadow margin
+        x, y = local.x() - origin.x(), local.y() - origin.y()
+        w, h = sr.width(), sr.height()
+        if not self._chrome_maximized:
+            edge, corner = 8, 18
+            if x <= edge and y <= corner:
+                return 13  # HTTOPLEFT
+            if x >= w - edge - 1 and y <= corner:
+                return 14  # HTTOPRIGHT
+            if x <= corner and y >= h - edge - 1:
+                return 16  # HTBOTTOMLEFT
+            if x >= w - corner - 1 and y >= h - edge - 1:
+                return 17  # HTBOTTOMRIGHT
+            if x <= edge:
+                return 10  # HTLEFT
+            if x >= w - edge - 1:
+                return 11  # HTRIGHT
+            if y <= edge:
+                return 12  # HTTOP
+            if y >= h - edge - 1:
+                return 15  # HTBOTTOM
+        if 0 <= y < TITLEBAR_HEIGHT:
+            titlebar = getattr(self, "titlebar", None)
+            if titlebar is not None:
+                for button in titlebar.controls:
+                    br = QRect(button.mapTo(self, QPoint(0, 0)), button.size())
+                    if br.contains(local):
+                        return 1  # HTCLIENT: caption buttons keep their clicks
+            return 2  # HTCAPTION: native drag, double-click maximize and snap
+        return 1
+
+    def nativeEvent(self, eventType, message):
+        # WM_NCHITTEST (0x0084): let Windows drive move/resize while Qt paints
+        # all the visible chrome. Only QCursor's logical position is needed.
+        if sys.platform == "win32" and message is not None:
+            try:
+                msg = wintypes.MSG.from_address(int(message))
+                if msg.message == 0x0084:
+                    local = self.mapFromGlobal(QCursor.pos())
+                    return True, int(self._native_hit_test(local))
+            except Exception:
+                pass
+        return super().nativeEvent(eventType, message)
 
     @staticmethod
     def _loading_copy(name: str) -> tuple[str, str]:
@@ -799,6 +917,12 @@ class MainWindow(QMainWindow):
             except Exception:
                 self._log_exception("shutdown search during theme rebuild")
         self.activity.stop("search")
+        old_particles = getattr(self, "particles", None)
+        if old_particles is not None:
+            try:
+                old_particles.stop()
+            except Exception:
+                pass
         old = self.takeCentralWidget()
         if old is not None:
             old.hide()
@@ -811,6 +935,11 @@ class MainWindow(QMainWindow):
         old_group = getattr(self, "nav_group", None)
         if old_group is not None:
             old_group.deleteLater()
+        # Inline label weights read this property while the new tree is being
+        # constructed, so publish the incoming profile before building it.
+        QApplication.instance().setProperty(
+            "sibaFontWeight", FONT_WEIGHT_BASE[resolve_font_weight(self.settings)]
+        )
         self._create_ui_shell()
         self._theme_queue = [key for key, _title, _icon in self.PAGE_META]
         self._position_overlays()
@@ -823,6 +952,7 @@ class MainWindow(QMainWindow):
         if token != self._theme_stage_token or not self._applying_theme:
             return
         apply_theme(QApplication.instance(), self.settings)
+        self._refresh_window_chrome()
         # The shell is built before the new palette is applied (so stylesheets
         # do not touch the doomed old tree). Refresh the one sidebar control
         # whose caption/icon were chosen from the palette at construction time.
@@ -882,15 +1012,27 @@ class MainWindow(QMainWindow):
         activity = getattr(self, "activity", None)
         if overlay is None or activity is None:
             return
+        surface = getattr(self, "window_surface", None)
+        particles = getattr(self, "particles", None)
+        if particles is not None and surface is not None:
+            particles.setGeometry(surface.rect())
+        surface_rect = self.rect()
+        if surface is not None:
+            surface_rect = QRect(surface.mapTo(self, QPoint(0, 0)), surface.size())
         stack = getattr(self, "stack", None)
         if stack is not None and stack.width() > 10 and stack.height() > 10:
             area = QRect(stack.mapTo(self, QPoint(0, 0)), stack.size())
         else:
             area = self.rect().adjusted(232, 0, 0, 0)
         if overlay.is_full:
-            overlay.setGeometry(self.rect())
+            overlay.setGeometry(surface_rect)
         else:
             overlay.setGeometry(area)
+        if surface is not None and hasattr(overlay, "set_clip_shape"):
+            radius = 0.0 if self._chrome_maximized else float(WINDOW_RADIUS)
+            shape = QPainterPath()
+            shape.addRoundedRect(QRectF(surface_rect), radius, radius)
+            overlay.set_clip_shape(shape)
         activity.setGeometry(area)
 
     def _schedule_data_refresh(self):
@@ -1102,12 +1244,29 @@ class MainWindow(QMainWindow):
             QTimer.singleShot(0, self.close)
 
     # ------------------------------------------------------------------ events
+    def eventFilter(self, obj, event):
+        if obj is getattr(self, "window_surface", None) and event.type() == QEvent.Resize:
+            particles = getattr(self, "particles", None)
+            if particles is not None:
+                particles.setGeometry(obj.rect())
+            self._position_overlays()
+        return super().eventFilter(obj, event)
+
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        particles = getattr(self, "particles", None)
+        surface = getattr(self, "window_surface", None)
+        if particles is not None and surface is not None:
+            particles.setGeometry(surface.rect())
         self._position_overlays()
         tw = getattr(self, "toast_widget", None)
         if tw is not None and tw.isVisible():
             tw.reposition()
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QEvent.WindowStateChange and hasattr(self, "window_surface"):
+            self._apply_window_state()
 
     def closeEvent(self, event):
         if self.collecting and self.worker is not None and self.worker.isRunning():
@@ -1118,6 +1277,9 @@ class MainWindow(QMainWindow):
             event.ignore()
             return
         self.auto_timer.stop()
+        particles = getattr(self, "particles", None)
+        if particles is not None:
+            particles.stop()
         overlay = getattr(self, "loading_overlay", None)
         if overlay is not None:
             overlay.cancel()

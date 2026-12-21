@@ -9,7 +9,7 @@ from . import icons
 from .config import platform_label
 from .formatting import fmt_datetime, fmt_short_date, relative_time, truncate
 from .image_cache import ImageLabel
-from .theme import palette
+from .theme import palette, scaled_weight
 
 
 def label(text: str = "", object_name: str = "", wrap: bool = False, color: str | None = None, size: int | None = None, weight: int | None = None) -> QLabel:
@@ -25,7 +25,7 @@ def label(text: str = "", object_name: str = "", wrap: bool = False, color: str 
         if size:
             styles.append(f"font-size:{size}px;")
         if weight:
-            styles.append(f"font-weight:{weight};")
+            styles.append(f"font-weight:{scaled_weight(weight)};")
         lb.setStyleSheet("".join(styles))
     return lb
 

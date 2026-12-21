@@ -1,6 +1,7 @@
 """Design tokens and stylesheet. Berry x charcoal, light and dark."""
 from __future__ import annotations
 
+import re
 from string import Template
 
 LIGHT = {
@@ -33,19 +34,58 @@ DARK = {
 }
 PALETTES = {"light": LIGHT, "dark": DARK}
 
+# A user-facing typographic weight, expressed as the body-copy base weight.
+# Headings keep their relative extra weight (clamped to Qt's 100..900 scale),
+# so the whole hierarchy gets lighter or heavier together.
+FONT_WEIGHT_BASE = {"light": 300, "standard": 400, "semibold": 600, "bold": 700}
+FONT_WEIGHT_LABEL = {"light": "纤细", "standard": "标准", "semibold": "半粗", "bold": "粗体"}
+
 
 def palette(name: str = "light") -> dict:
     return PALETTES.get(name, LIGHT).copy()
 
 
-def _css(c: dict, fs: int, family: str) -> str:
+def scale_weight_value(weight: int, base: int = 400) -> int:
+    """Shift a theme design weight by the user's chosen base weight."""
+    shifted = int(base) + (int(weight) - 400)
+    shifted = max(100, min(900, shifted))
+    return int(round(shifted / 100.0) * 100)
+
+
+def resolve_font_weight(settings: dict) -> str:
+    raw = str(settings.get("font_weight") or "standard").strip().lower()
+    if raw in FONT_WEIGHT_BASE:
+        return raw
+    try:
+        numeric = int(float(raw))
+    except (TypeError, ValueError):
+        return "standard"
+    return min(FONT_WEIGHT_BASE, key=lambda key: abs(FONT_WEIGHT_BASE[key] - numeric))
+
+
+def scaled_weight(weight: int, base: int | None = None) -> int:
+    """Scale an inline label weight using the active application preference."""
+    if base is None:
+        try:
+            from PySide6.QtWidgets import QApplication
+            app = QApplication.instance()
+            base = int(app.property("sibaFontWeight") or 400) if app is not None else 400
+        except Exception:
+            base = 400
+    return scale_weight_value(int(weight), int(base or 400))
+
+
+def _css(c: dict, fs: int, family: str, base_weight: int = 400) -> str:
     f = family.replace('"', "")
     t = Template(r"""
 * { outline: 0; }
 QWidget { color: $text; font-family: "$family", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif; font-size: ${fs}px; }
-QWidget#AppRoot, QMainWindow { background: $bg; }
+QMainWindow, QWidget#AppRoot, QWidget#WindowSurface, QWidget#AppBody, QWidget#ParticleField { background: transparent; border: none; }
 QToolTip { background: $sidebar; color: #FFFFFF; border: 1px solid $sidebarHover; padding: 6px 9px; border-radius: 6px; }
 QFrame#Sidebar { background: $sidebar; border: none; }
+QWidget#TitleBrand { background: transparent; }
+QLabel#TitleBrandName { color: #FFFFFF; font-size: 16px; font-weight: 800; letter-spacing: 0.3px; background: transparent; }
+QLabel#TitleBrandSub { color: $sidebarMuted; font-size: 9px; font-weight: 600; letter-spacing: 1.8px; background: transparent; }
 QLabel#BrandTitle { color: #FFFFFF; font-size: 19px; font-weight: 800; letter-spacing: 0.5px; }
 QLabel#BrandSub { color: $sidebarMuted; font-size: 10px; font-weight: 600; letter-spacing: 2px; }
 QLabel#SidebarSection { color: $sidebarMuted; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; padding-left: 14px; }
@@ -195,12 +235,21 @@ QFrame#EmptyState { background: transparent; }
 QLabel#EmptyTitle { color: $text2; font-size: ${fsplus2}px; font-weight: 700; }
 QLabel#BigNumber { color: $accentText; font-size: 30px; font-weight: 800; }
 """)
-    return t.substitute(c, family=f, fs=fs, title=fs + 13, h3=fs + 4, fsplus2=fs + 1, stat=fs + 14)
+    rendered = t.substitute(c, family=f, fs=fs, title=fs + 13, h3=fs + 4, fsplus2=fs + 1, stat=fs + 14)
+    if int(base_weight) != 400:
+        rendered = re.sub(
+            r"font-weight:\s*(\d+)",
+            lambda match: f"font-weight:{scale_weight_value(int(match.group(1)), int(base_weight))}",
+            rendered,
+        )
+    return rendered
 
 
-def build_stylesheet(palette_name: str = "light", font_size: int = 14, family: str = "Microsoft YaHei UI") -> str:
+def build_stylesheet(palette_name: str = "light", font_size: int = 14, family: str = "Microsoft YaHei UI",
+                     font_weight: str = "standard") -> str:
     c = palette(palette_name)
-    return _css(c, int(font_size), family)
+    base = FONT_WEIGHT_BASE[resolve_font_weight({"font_weight": font_weight})]
+    return _css(c, int(font_size), family, base)
 
 
 def resolve_palette_name(settings: dict) -> str:
@@ -229,11 +278,21 @@ def apply_theme(app, settings: dict):
         except (TypeError, ValueError):
             fs = 14
     family = settings.get("font_family") or "Microsoft YaHei UI"
+    weight_profile = resolve_font_weight(settings)
+    base_weight = FONT_WEIGHT_BASE[weight_profile]
     # Re-selecting the same base style on every theme toggle forces Qt to
     # unpolish and rebuild every widget style; only select it on first use.
     if str(app.style().objectName() or "").lower() != "fusion":
         app.setStyle("Fusion")
-    app.setStyleSheet(build_stylesheet(name, fs, family))
+    app.setProperty("sibaFontWeight", base_weight)
+    app.setProperty("sibaFontWeightProfile", weight_profile)
+    # Plain body labels do not carry inline weights; set the application's
+    # default font weight so a lighter/heavier profile affects them too.
+    from PySide6.QtGui import QFont
+    base_font = QFont(app.font())
+    base_font.setWeight(QFont.Weight(base_weight))
+    app.setFont(base_font)
+    app.setStyleSheet(build_stylesheet(name, fs, family, weight_profile))
     app.setProperty("sibaTheme", name)
     c = palette(name)
     p = app.palette()

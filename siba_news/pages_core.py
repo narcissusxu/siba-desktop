@@ -16,7 +16,7 @@ from .formatting import fmt_datetime, relative_time, truncate
 from .image_cache import AvatarWidget, ImageLabel
 from .member_utils import normalize_weibo_uid, weibo_profile_url
 from .tasks import LiveSearchWorker
-from .theme import palette
+from .theme import palette, scaled_weight
 from .widgets import (Banner, ChipButton, EmptyState, IconChip, NewsCard, PageJumpControl, SearchBox, SegmentedControl, StatCard, ToggleSwitch, clear_layout, hline, icon_button, label, tag)
 
 
@@ -1505,7 +1505,7 @@ class MembersPage(QWidget):
             ql.setContentsMargins(13, 11, 13, 11)
             ql.setSpacing(9)
             qmark = QLabel("“")
-            qmark.setStyleSheet(f"color:{self.c['accentText']};font-size:26px;font-weight:800;")
+            qmark.setStyleSheet(f"color:{self.c['accentText']};font-size:26px;font-weight:{scaled_weight(800)};")
             ql.addWidget(qmark, 0, Qt.AlignTop)
             bt = label(bio_text, "", wrap=True, color=self.c["text2"], size=14)
             bt.setTextInteractionFlags(Qt.TextSelectableByMouse)

@@ -94,6 +94,7 @@ def run() -> int:
     from siba_news.db import Database
     from siba_news.main_window import MainWindow, app_icon
     from siba_news.seed import seed_database
+    from siba_news.window_chrome import SHADOW_MARGIN
 
     app.setWindowIcon(app_icon())
     logging.getLogger("siba_news.boot").info("Starting Siba News Desk · data=%s · frozen=%s", data_dir(), bool(getattr(sys, "frozen", False)))
@@ -110,8 +111,12 @@ def run() -> int:
             avail = screen.availableGeometry()
             w = min(1440, max(1000, avail.width() - 56))
             h = min(900, max(680, avail.height() - 72))
-            window.resize(w, h)
-            window.move(avail.x() + max(0, (avail.width() - w) // 2), avail.y() + max(0, (avail.height() - h) // 2))
+            outer_w, outer_h = w + SHADOW_MARGIN * 2, h + SHADOW_MARGIN * 2
+            window.resize(outer_w, outer_h)
+            window.move(
+                avail.x() + max(0, (avail.width() - outer_w) // 2),
+                avail.y() + max(0, (avail.height() - outer_h) // 2),
+            )
     except Exception:
         pass
     window.show()
