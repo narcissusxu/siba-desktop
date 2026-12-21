@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from . import __version__, icons
 from .config import APP_NAME, data_dir, default_download_dir
+from .dialog_chrome import FramelessDialog
 from .dialogs import NewsDetailDialog
 from .glass import GlassAtmosphere
 from .image_cache import AvatarWidget
@@ -65,7 +66,7 @@ def _strip_html(text: str) -> str:
 
 
 # ============================================================================ Member detail
-class MemberDetailDialog(QDialog):
+class MemberDetailDialog(FramelessDialog):
     """Read-only public profile card with timeline, related news and safe follow-up actions."""
 
     editRequested = Signal(int, str)
@@ -83,7 +84,7 @@ class MemberDetailDialog(QDialog):
         self.resize(840, 780)
         self.setModal(True)
         self.c = palette(QApplication.instance().property("sibaTheme") or "light")
-        root = QVBoxLayout(self)
+        root = QVBoxLayout(self.surface)
         root.setContentsMargins(22, 20, 22, 18)
         root.setSpacing(12)
         if not self.member:
@@ -1093,9 +1094,11 @@ class MainWindow(QMainWindow):
         page = self.pages.get("gallery")
         if page is not None and hasattr(page, "open_member"):
             try:
-                page.open_member(int(member_id))  # type: ignore[attr-defined]
+                if not page.open_member(int(member_id)):  # type: ignore[attr-defined]
+                    return
             except Exception:
-                pass
+                self._log_exception("open gallery for member")
+                return
         self.show_page("gallery")
 
     def _edit_member_by_id(self, member_id: int, _name: str = ""):

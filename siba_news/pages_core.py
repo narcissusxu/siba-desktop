@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QFrame, QGridLa
 
 from . import icons
 from .config import FONT_SCALES, RANGE_LABEL, SORT_LABEL, STATUS_LIST, platform_label
+from .dialog_chrome import FramelessDialog
 from .dialogs import AIHistoryDialog, NewsDetailDialog
 from .formatting import fmt_datetime, relative_time, truncate
 from .image_cache import AvatarWidget, ImageLabel
@@ -971,7 +972,7 @@ class HotNewsPage(QWidget):
 
 
 # ============================================================================ Member edit
-class MemberEditDialog(QDialog):
+class MemberEditDialog(FramelessDialog):
     def __init__(self, db, member: dict, parent=None):
         super().__init__(parent)
         self.db = db
@@ -979,9 +980,12 @@ class MemberEditDialog(QDialog):
         self.c = theme_colors()
         self.setWindowTitle("编辑成员资料")
         self.setModal(True)
-        self.resize(590, 660)
-        self.setMinimumWidth(540)
-        root = QVBoxLayout(self)
+        # Content dimensions (the frameless base adds the transparent shadow
+        # margin).  The two-column form needs enough room for long specialties
+        # and catchphrases without forcing horizontal scrolling inside inputs.
+        self.resize(720, 680)
+        self.setMinimumWidth(680)
+        root = QVBoxLayout(self.surface)
         root.setContentsMargins(24, 20, 24, 20)
         root.setSpacing(12)
         head = QHBoxLayout()
@@ -1678,7 +1682,13 @@ class MembersPage(QWidget):
     def _open_gallery_for(self, member_id: int):
         page = getattr(self.shell, "gallery_page", None)
         if page is not None:
-            page.open_member(member_id)
+            try:
+                if not page.open_member(member_id):
+                    return
+            except Exception:
+                self.shell._log_exception("open gallery for member")
+                self.shell.toast("打开成员图集失败，请稍后重试", "error")
+                return
         self.shell.show_page("gallery")
 
     def _search_hot_for_member(self, name: str):

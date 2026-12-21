@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 from . import icons
 from .ai_service import markdown_to_plain, resolve_provider_config, word_count
 from .config import platform_label
+from .dialog_chrome import FramelessDialog
 from .dialogs import AIHistoryDialog
 from .formatting import fmt_datetime, relative_time, safe_filename, truncate
 from .image_cache import ImageLabel, store
@@ -228,7 +229,7 @@ class _ZoomView(QWidget):
         p.end()
 
 
-class ImagePreviewDialog(QDialog):
+class ImagePreviewDialog(FramelessDialog):
     """Large preview with previous / next, zoom, original link and one-click download."""
 
     def __init__(self, db, photo_id: int, parent=None, member_id: int = 0, source: str = "", search: str = ""):
@@ -242,7 +243,7 @@ class ImagePreviewDialog(QDialog):
         self.setModal(True)
         self.resize(1240, 850)
         self.setMinimumSize(1000, 680)
-        root = QVBoxLayout(self)
+        root = QVBoxLayout(self.surface)
         root.setContentsMargins(22, 16, 22, 16)
         root.setSpacing(10)
         head = QHBoxLayout()
@@ -570,6 +571,41 @@ class GalleryPage(QWidget):
             b.clicked.connect(lambda checked=False, k=key: self._set_source(k))
             self.source_buttons[key] = b
             self.chip_layout.addWidget(b)
+
+    def open_member(self, member_id: int) -> bool:
+        """Focus the gallery on one member, clearing every other active filter.
+
+        Called from the member detail's "查看全部". Returns False for an
+        unknown or invalid member so the caller can stay on the current page.
+        """
+        try:
+            member = self.db.get_member(int(member_id))
+        except (TypeError, ValueError):
+            member = None
+        if not member:
+            self.shell.toast("未找到该成员的图集", "info")
+            return False
+        canonical_id = int(member["id"])
+        self.search.set_keyword("")
+        self.source = ""
+        for key, button in self.source_buttons.items():
+            button.setChecked(key == "")
+        self.member_combo.blockSignals(True)
+        idx = self.member_combo.findData(canonical_id)
+        if idx < 0:
+            # Members without any photos are not in the initial dropdown; add
+            # a real entry so their (empty) gallery still names the person.
+            self.member_combo.addItem(str(member.get("name") or f"成员 {canonical_id}"), canonical_id)
+            idx = self.member_combo.findData(canonical_id)
+        self.member_combo.setCurrentIndex(idx)
+        self.member_combo.blockSignals(False)
+        self.member_id = canonical_id
+        self.page = 0
+        self.banner.hide()
+        self.refresh(reset_page=True)
+        self.scroll.verticalScrollBar().setValue(0)
+        self.scroll.horizontalScrollBar().setValue(0)
+        return True
 
     def _on_search(self, _):
         self.page = 0

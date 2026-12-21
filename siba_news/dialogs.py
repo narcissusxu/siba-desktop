@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QDoubleSpinBox, QFileDialo
 from . import APP_NAME, icons
 from .ai_service import markdown_to_plain, resolve_provider_config, word_count
 from .config import FONT_SCALES, platform_label
+from .dialog_chrome import FramelessDialog
 from .formatting import fmt_datetime, relative_time, safe_filename, truncate
 from .image_cache import AvatarWidget, ImageLabel
 from .security import decrypt_secret
@@ -23,7 +24,7 @@ def _theme() -> dict:
     return palette(QApplication.instance().property("sibaTheme") or "light")
 
 
-class NewsDetailDialog(QDialog):
+class NewsDetailDialog(FramelessDialog):
     generateRequested = Signal(list, list)
     memberRequested = Signal(int)
 
@@ -38,7 +39,7 @@ class NewsDetailDialog(QDialog):
         self.setModal(True)
         self.resize(880, 760)
         self.setMinimumSize(680, 560)
-        root = QVBoxLayout(self)
+        root = QVBoxLayout(self.surface)
         root.setContentsMargins(24, 20, 24, 20)
         root.setSpacing(12)
 
@@ -192,7 +193,7 @@ class NewsDetailDialog(QDialog):
         self.accept()
 
 
-class AIHistoryDialog(QDialog):
+class AIHistoryDialog(FramelessDialog):
     def __init__(self, db, parent=None):
         super().__init__(parent)
         self.db = db
@@ -202,7 +203,7 @@ class AIHistoryDialog(QDialog):
         self.setModal(True)
         self.resize(940, 700)
         self.setMinimumSize(720, 520)
-        root = QVBoxLayout(self)
+        root = QVBoxLayout(self.surface)
         root.setContentsMargins(24, 20, 24, 20)
         root.setSpacing(12)
         head = QHBoxLayout()
@@ -304,7 +305,7 @@ class AIHistoryDialog(QDialog):
             self.status.setText("已复制 Markdown")
 
 
-class AIGenerateDialog(QDialog):
+class AIGenerateDialog(FramelessDialog):
     settingsRequested = Signal()
 
     def __init__(self, db, news_ids: list[int], preselect_member_ids: list[int] | None = None, parent=None):
@@ -326,7 +327,7 @@ class AIGenerateDialog(QDialog):
         self.setModal(True)
         self.resize(1040, 790)
         self.setMinimumSize(900, 660)
-        root = QVBoxLayout(self)
+        root = QVBoxLayout(self.surface)
         root.setContentsMargins(24, 20, 24, 20)
         root.setSpacing(12)
 

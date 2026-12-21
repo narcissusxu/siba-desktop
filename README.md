@@ -2,9 +2,9 @@
 
 面向 SNH48 GROUP 粉丝与内容创作者的一款 **Windows 桌面资讯工作台**：把热点聚合、成员图鉴、图集收藏、成员档案维护、AI 辅助写稿与新闻稿导出放进同一个本地优先的应用里。界面采用浆果玫红品牌色，支持明亮 / 黑夜 / 跟随系统主题。
 
-> 版本：1.0.10　｜　界面与打包语言：简体中文　｜　仅支持 64 位 Windows 10 / 11
+> 版本：1.0.11　｜　界面与打包语言：简体中文　｜　仅支持 64 位 Windows 10 / 11
 
-![首页概览 · 极光毛玻璃、圆角窗口与背景粒子](_dev/glass_shots/01_home_glass_light.png)
+![首页概览 · 极光毛玻璃、圆角窗口与背景粒子](_dev/exe_validation_v111/readme_home_light.png)
 
 ## 一、直接使用（免安装）
 
@@ -26,6 +26,7 @@
 | AI 创作台 | 从热点多选带入或载入最新 5 条素材；确认 / 切换报道对象、逐条开关转写素材；调整温度、目标篇幅与本次写作提示词；OpenAI 兼容接口（预置 DeepSeek、智谱 GLM、自定义）；连接测试；生成结果 Markdown 预览；历史稿件查看；复制纯文本 / Markdown、导出 `.md` |
 | 设置 | 外观与主题、界面字体 / 字号 / 字重（纤细、标准、半粗、粗体）/ 动效、背景粒子开关；采集并发、限速、间隔与自动采集；内容过滤规则与屏蔽名单；AI 配置与提示词；下载目录、命名模板与缓存管理；关于应用与数据目录 |
 | 任务体验 | 无边框原生窗口：品牌、拖动手柄与最小化 / 最大化 / 关闭控件都在同一条渐变色标题栏里，标题栏与侧栏、内容区连续相接；普通窗口带大圆角与柔和投影，可拖动边缘 / 四角缩放，最大化时自动铺满工作区；内容底层可选漂浮柔光粒子，可随时关闭并停止动画；后台线程采集与请求不卡界面；卡页切换时展示品牌光环与磨砂遮罩，连续切页只落最后一个目标；切换明暗主题时以目标配色全窗过渡、逐页分批重建样式并保留当前页；实时搜索与热点同步期间常驻动态进度胶囊，随阶段更新关键词、排队状态与抓取进度；完成 / 失败提示；窗口尺寸较小时自动调整网格列数；偏好即时落盘 |
+| 自绘弹窗 | 资讯详情、AI 转写、历史稿件、成员档案、成员资料编辑、图片预览与过滤规则编辑均为独立无边框弹窗，沿用极光毛玻璃、圆角和投影；不再显示 Windows 原生标题栏或第二枚系统关闭按钮，只用弹窗自身的一枚关闭控件（资讯与成员档案保留各自的自研关闭按钮）；支持拖动标题带、边缘与四角缩放 |
 
 ### 界面预览
 
@@ -35,7 +36,11 @@
 | **热点聚合 · 深色 / 鼠标经过卡片** | **热点聚合 · 深色 / 鼠标经过按钮** |
 | ![深色卡片指针光效](_dev/glass_shots/28_dark_hot_card_pointer_light.png) | ![深色按钮指针光效](_dev/glass_shots/24_dark_hot_button_pointer_light.png) |
 
-更多真实渲染截图：v1.0.9 浅 / 深色六页与真实系统指针悬停截图位于 `_dev/glass_shots/`，独立打包程序实测位于 `_dev/exe_validation_v109/`；v1.0.8 原生窗口与字重回归位于 `_dev/chrome_v108_shots/`；历史功能截图位于 `_dev/shots/`、`_dev/jump_shots/`、`_dev/source_shots/` 等目录。
+更多真实渲染截图：v1.0.11 最终打包程序的浅 / 深色首页、资讯详情、图片预览、成员资料编辑与历史稿件实拍位于 `_dev/exe_validation_v111/readme_*.png`；v1.0.9 浅 / 深色六页与真实系统指针悬停截图位于 `_dev/glass_shots/`；v1.0.8 原生窗口与字重回归位于 `_dev/chrome_v108_shots/`；历史功能截图位于 `_dev/shots/`、`_dev/jump_shots/`、`_dev/source_shots/` 等目录。
+
+| 自绘资讯详情 · 最终打包实拍 | 自绘成员档案 · 单关闭控件 |
+| --- | --- |
+| ![资讯详情浅色](_dev/exe_validation_v111/readme_news_detail.png) | ![成员档案浅色](_dev/dialogs_v111/20261221_171448/shots/member_detail_light.png) |
 
 ## 二、AI 配置说明
 
@@ -96,14 +101,14 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 - 输出：`dist\SibaNewsDesk.exe`（实测约 74 MB，单文件、内嵌 Python 解释器、PySide6 / Qt 插件、OpenSSL、SQLite、全部矢量图标与离线资源）。
 - 脚本强制校验 Python 路径为 `D:\code\miniforge\pac\envs\sd310\python.exe`，不会调用其它解释器。
 - 每次构建使用 `_dev\build_runs\pyinstaller_<时间戳>` 全新工作目录，**不执行 `--clean`，不删除任何已有文件**；如果 `dist` 已有同名 exe，会先移动到 `dist\_archive\<时间戳>\` 保留，再生成新版本。
-- 使用 `packaging\app.ico` 与 `packaging\version_info.txt` 写入程序图标和 1.0.10.0 版本资源。
+- 使用 `packaging\app.ico` 与 `packaging\version_info.txt` 写入程序图标和 1.0.11.0 版本资源。
 - 构建依赖见 `requirements-build.txt`（PyInstaller + PySide6）。图标源文件 `packaging\app_icon.png` 仅用于生成 ico，不是运行时输入。
 
 ### 独立验证方法
 
 `dist\SibaNewsDesk.exe` 不依赖 sd310 或源码目录。验证时可将其复制到任意独立目录，清空或改写 `PATH` 后以 `SIBA_NEWS_DATA_DIR` 指向全新目录启动，检查：
 
-1. 进程无额外安装仍能创建主窗口、日志与 SQLite；离线快照 771 名成员与 54 条资讯自动写入。
+1. 进程无额外安装仍能创建主窗口、日志与 SQLite；离线快照中官网公开的 771 条名册记录自动归并为 753 位去重成员，与 54 条资讯一并写入。
 2. 首页、热点、成员、图集、AI、设置六个页面与主题切换可正常渲染（离线头像与本地配图可加载）。
 3. 设置规则、AI mock / 真实接口、下载、收藏等关键流程正常。
 
@@ -135,6 +140,7 @@ pro17SibaNews/
 │   ├── icons.py / theme.py         # 内嵌 SVG 图标库、双主题样式表、字重缩放
 │   ├── window_chrome.py            # 自绘圆角窗体、融合标题栏、窗口按钮、粒子层
 │   ├── glass.py                    # 极光环境、毛玻璃卡片材质与指针响应光效
+│   ├── dialog_chrome.py            # 自绘无边框弹窗基类、阴影与原生拖动缩放
 │   ├── widgets.py                  # 通用控件、资讯卡片、Toast 等
 │   ├── dialogs.py                  # 资讯详情、成员撰写确认、历史稿件等
 │   ├── pages_core.py               # 首页、热点聚合、成员百科
@@ -178,6 +184,8 @@ pro17SibaNews/
 - **v1.0.9 最终打包验证**：`dist/SibaNewsDesk.exe` 为 **77,182,268 字节（73.61 MB）**，SHA-256 `24ab30fc2f319c8916430641daba39aed4037f04ed501d00feaab8e784df7fe9`，文件 / 产品版本资源 `1.0.9.0`。仅复制该 exe 到 `_dev/exe_validation_v109/portable_v114/`，清除 Python / Conda / Qt 环境变量且仅保留系统 PATH 后冷启动约 **2.8 秒**出现主窗口；冻结日志确认 `frozen=True`、`rasterizer_platform=windows:nodirectwrite`、`Qt=6.9.2`，SQLite 完整性 `ok`，753 位去重成员、54 条离线资讯，正常关闭。在隔离打包程序中移动真实系统指针：移开后第一张热点卡与同步按钮无光效；移到卡片上出现粉色轮廓与局部柔光，移到同步按钮上出现亮边与外部玫红光晕。相同坐标的图块差异确认控件区域响应而远处像素不变。打包后的浅 / 深色极光毛玻璃、玻璃卡片指针悬停与完整报告保存在 `_dev/exe_validation_v109/`。
 - **v1.0.10 修复滚动区域的指针光效溢出**：成员百科履历时间线嵌在详情滚动区内，其完整绘制框可能延伸到滚动视口之外。指针光效层现在沿目标控件到主窗口的祖先生成可见区域裁剪，并与视口矩形及圆角路径相交；无论时间线、按钮或其他可滚动内容位于哪一段，柔光、描边与外溢光晕都不会画到视口、标题栏、侧栏或窗口之外。`_dev/test_timeline_glass_clip_v110.py` 在真实滚动到中段后悬停并再次滚动，确认光效只出现在可见的表格区域，实际滚动时裁剪实时同步，离开后光效清除且无 Qt 警告；`_dev/test_glass_v109.py` 的全量玻璃 / 指针回归同时通过。修复后的源码实拍 `_dev/timeline_clip_v110/02_dark_timeline_scrolled_hover_fixed.png`。
 - **v1.0.10 最终打包验证**：`dist/SibaNewsDesk.exe` 为 **77,183,522 字节（73.61 MB）**，SHA-256 `198fdf1c7cc5336b4a4038303b2995414b593467c7feb689f06a955024a61a04`，文件 / 产品版本资源 `1.0.10.0`。仅复制该 exe 到独立目录 `_dev/exe_validation_v110_run4/portable_v117/`，清除 Python / Conda / 虚拟环境 / Qt 环境变量并仅保留系统 PATH，使用干净 profile 冷启动 **2.71 秒**出现主窗口；冻结日志确认 `frozen=True`、`rasterizer_platform=windows:nodirectwrite`，SQLite 完整性 `ok`、753 位去重成员、54 条离线资讯、正常关闭。随后在打包程序中用真实系统鼠标点击切换深色并进入成员百科，在右侧详情使用系统滚轮向下滚动后悬停：与移开指针的基线相比，254,400 个变化像素全部位于详情视口内（边界 `(669,162)–(1392,723)`），视口外变化像素为 **0**。证据截图 `standalone_v115_members_dark.png`（滚动前）、`standalone_v115_timeline_scrolled_away.png`（滚动后无悬停）、`standalone_v115_timeline_scrolled_hover.png`（滚动后悬停）与报告 `report_standalone_v117.json` 均位于 `_dev/exe_validation_v110_run4/`。复验日志 `_dev/test_timeline_glass_clip_v110.log`、`_dev/test_glass_v109.log`、`_dev/validate_exe_v110_run4.log`。
+- **v1.0.11 自绘弹窗与图集直达修复**：新增 `dialog_chrome.py`，资讯详情、AI 生成、历史稿件、成员详情、成员资料编辑、图片预览、过滤规则编辑七个内置弹窗统一改用透明无边框窗体。Windows 原生 `WS_CAPTION / WS_SYSMENU / WS_MINMAXBOX` 标题栏被移除，由弹窗内一枚自研关闭控件统一负责关闭；弹窗同时沿用极光毛玻璃背景、圆角、投影以及原生命中区（拖动、边缘 / 四角缩放、关闭按钮正常）。`GalleryPage.open_member()` 现在先校验成员、重置搜索与来源筛选及分页，再显示该成员图集；成员详情“查看全部”及跨页调用均走该入口。`_dev/test_dialogs_v111.py` 对七个弹窗逐一验证窗口样式、无原生标题栏、唯一关闭控件可点击关闭与缩放命中区；并从成员页选中杨冰怡后真实点击“查看全部”，确认切到图集、只显示该成员的 1 张图片、第一页且搜索 / 来源 / 分页已重置，日志无 `AttributeError`。浅 / 深色截图、报告位于 `_dev/dialogs_v111/20261221_171448/`。
+- **v1.0.11 最终打包验证**：`dist/SibaNewsDesk.exe` 为 **77,185,874 字节（73.61 MB）**，SHA-256 `2b5cfd1c8aa572e0d7a39fadfcf07f98261ca9276c8af0a0e2d8b3765a098327`，文件 / 产品版本资源 `1.0.11.0`。仅复制该 exe 到 `_dev/exe_validation_v111/portable_v120/`，清除 Python / Conda / 虚拟环境 / Qt 环境变量并仅保留系统 PATH，使用干净隔离 profile 冷启动 **2.69 秒**出现主窗口；冻结日志确认 `frozen=True`、`rasterizer_platform=windows:nodirectwrite`、`Qt=6.9.2`，SQLite 完整性 `ok`、753 位去重成员、54 条离线资讯，正常退出且无异常堆栈。在打包程序中真实操作：① 成员百科选中杨冰怡，点击“查看全部”后直接切到图集，标题为“共 1 张图片 · 杨冰怡”、仅 1 页，未出现异常弹窗，日志无 `GalleryPage` 属性错误；② 打开图片预览、资讯详情、成员资料编辑、历史稿件，实拍均只有自绘圆角窗体和一枚自研关闭控件，实际点击均只关闭该子弹窗；③ 切换深色主题正常。以只读 Win32 查询确认主窗与成员编辑窗均无 `WS_CAPTION / WS_SYSMENU / WS_MAXIMIZEBOX`。报告 `_dev/exe_validation_v111/report_final.json`、实拍与原生样式记录同目录。
 
 > 说明：AI 生成链路在自动化测试中使用本地兼容 mock 验证协议、解析、落库与界面；没有可用的真实厂商 API Key 时不会产生付费调用。填入自己的 Key 并在「AI 配置」测试成功即可实际生成。
 

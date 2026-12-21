@@ -23,6 +23,7 @@ from .config import (
     RANGE_LABEL, SORT_LABEL, data_dir, log_path, platform_label,
 )
 from .filter_engine import FilterEngine
+from .dialog_chrome import FramelessDialog
 from .formatting import fmt_datetime, now_ts, relative_time, safe_filename, truncate
 from .image_cache import store
 from .pages_core import TONE_BY_PLATFORM, page_header, theme_colors
@@ -119,7 +120,7 @@ def _scroll_panel(inner: QWidget) -> QScrollArea:
     return sc
 
 
-class RuleEditDialog(QDialog):
+class RuleEditDialog(FramelessDialog):
     def __init__(self, db, rule: dict | None = None, parent=None):
         super().__init__(parent)
         self.db = db
@@ -127,12 +128,20 @@ class RuleEditDialog(QDialog):
         self.c = theme_colors()
         self.setWindowTitle("编辑过滤规则" if rule else "新增过滤规则")
         self.setModal(True)
-        self.resize(590, 520)
-        root = QVBoxLayout(self)
+        self.resize(660, 540)
+        root = QVBoxLayout(self.surface)
         root.setContentsMargins(24, 20, 24, 18)
         root.setSpacing(10)
-        root.addWidget(label("编辑过滤规则" if rule else "新增过滤规则", "", size=20, weight=800))
-        root.addWidget(label("规则只作用于本机的资讯采集与转写，不修改任何平台上的原始内容。", "Muted", wrap=True, size=12))
+        head = QHBoxLayout()
+        titles = QVBoxLayout()
+        titles.setSpacing(3)
+        titles.addWidget(label("编辑过滤规则" if rule else "新增过滤规则", "", size=20, weight=800))
+        titles.addWidget(label("规则只作用于本机的资讯采集与转写，不修改任何平台上的原始内容。", "Muted", wrap=True, size=12))
+        head.addLayout(titles, 1)
+        close = icon_button("x", "关闭", self.c["muted"], 34, 18)
+        close.clicked.connect(self.reject)
+        head.addWidget(close, 0, Qt.AlignTop)
+        root.addLayout(head)
         root.addWidget(label("规则名称", "", weight=600))
         self.name_edit = _edit(self.rule.get("name") or "", "例如：不采集未证实的传闻")
         root.addWidget(self.name_edit)
