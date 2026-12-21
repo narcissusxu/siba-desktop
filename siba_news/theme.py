@@ -7,7 +7,9 @@ LIGHT = {
     "name": "light", "bg": "#F6F1F3", "bg2": "#EFE7EA", "sidebar": "#211820", "sidebarHover": "#332530",
     "sidebarActive": "#442737", "sidebarText": "#D9C8D1", "sidebarMuted": "#94808D",
     "card": "#FFFFFF", "cardAlt": "#FAF6F8", "input": "#FCF9FA", "border": "#EDE2E7", "borderStrong": "#DCCAD2",
-    "text": "#2A1C24", "text2": "#52404A", "muted": "#8E7B86", "faint": "#B6A5AE",
+    # Larger contrast for small copy: the previous muted/faint tones fell below
+    # 4:1 on white and looked smeared at native 12–14 px sizes.
+    "text": "#24161D", "text2": "#49343F", "muted": "#6F5B66", "faint": "#93808C",
     "accent": "#D6336C", "accentHover": "#BE285D", "accentSoft": "#FDE8EF", "accentSoft2": "#FBD3E1",
     "accentText": "#B12859", "onAccent": "#FFFFFF", "gold": "#C58A2D", "goldSoft": "#FBF1DD", "success": "#16855B", "successSoft": "#E1F5EC",
     "warning": "#B56A12", "warningSoft": "#FFF0D9", "danger": "#C53A45", "dangerSoft": "#FCE6E8", "info": "#4B63C7", "infoSoft": "#E9EDFC",
@@ -20,7 +22,7 @@ DARK = {
     "name": "dark", "bg": "#141015", "bg2": "#1A141B", "sidebar": "#0F0B10", "sidebarHover": "#251C26",
     "sidebarActive": "#3B2030", "sidebarText": "#D9C8D1", "sidebarMuted": "#8E7B88",
     "card": "#1E1820", "cardAlt": "#261E28", "input": "#171219", "border": "#332835", "borderStrong": "#4A394C",
-    "text": "#F5ECF0", "text2": "#D6C5CF", "muted": "#A08C99", "faint": "#766571",
+    "text": "#F5ECF0", "text2": "#D6C5CF", "muted": "#B39FAC", "faint": "#8E7A88",
     "accent": "#FF6B9E", "accentHover": "#FF88B1", "accentSoft": "#3A2030", "accentSoft2": "#4A263A",
     "accentText": "#FF8EB4", "onAccent": "#2A0E1A", "gold": "#E8B25C", "goldSoft": "#3A2D1E", "success": "#4BD19A", "successSoft": "#17342A",
     "warning": "#F0AE55", "warningSoft": "#3A2B18", "danger": "#FF7A84", "dangerSoft": "#3C2026", "info": "#91A7FF", "infoSoft": "#232A46",

@@ -30,6 +30,19 @@ def _configure_logging():
         logging.basicConfig(level=logging.INFO)
 
 
+def _prefer_native_windows_rendering() -> str:
+    """Use Windows' pixel-snapped GDI ClearType for the widget UI.
+
+    DirectWrite's fractional glyph advances make the small CJK UI text look
+    soft when the window is large on a 100%-scaled monitor.  GDI is the
+    rasterizer used by native Win32 controls.  Call before importing or
+    creating QApplication; an explicitly configured Qt platform still wins.
+    """
+    if sys.platform == "win32" and not os.environ.get("QT_QPA_PLATFORM"):
+        os.environ["QT_QPA_PLATFORM"] = "windows:nodirectwrite"
+    return os.environ.get("QT_QPA_PLATFORM", "")
+
+
 def _install_excepthook():
     def hook(exc_type, exc, tb):
         text = "".join(traceback.format_exception(exc_type, exc, tb))
@@ -51,6 +64,8 @@ def run() -> int:
     _configure_logging()
     _install_excepthook()
 
+    _prefer_native_windows_rendering()
+
     # Windows taskbar identity (must happen before any window is created).
     if sys.platform == "win32":
         try:
@@ -65,6 +80,10 @@ def run() -> int:
 
     QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(sys.argv)
+    logging.getLogger("siba_news.boot").info(
+        "Qt initialized · rasterizer_platform=%s · Qt=%s",
+        os.environ.get("QT_QPA_PLATFORM", "default"), __import__("PySide6").__version__,
+    )
     app.setApplicationName("丝芭热点播报")
     app.setApplicationDisplayName("丝芭偶像热点播报")
     app.setOrganizationName("SibaNewsDesk")

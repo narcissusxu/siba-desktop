@@ -2,7 +2,7 @@
 
 面向 SNH48 GROUP 粉丝与内容创作者的一款 **Windows 桌面资讯工作台**：把热点聚合、成员图鉴、图集收藏、成员档案维护、AI 辅助写稿与新闻稿导出放进同一个本地优先的应用里。界面采用浆果玫红品牌色，支持明亮 / 黑夜 / 跟随系统主题。
 
-> 版本：1.0.6　｜　界面与打包语言：简体中文　｜　仅支持 64 位 Windows 10 / 11
+> 版本：1.0.7　｜　界面与打包语言：简体中文　｜　仅支持 64 位 Windows 10 / 11
 
 ![首页概览](_dev/shots/01_home_light.png)
 
@@ -98,7 +98,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 - 输出：`dist\SibaNewsDesk.exe`（实测约 74 MB，单文件、内嵌 Python 解释器、PySide6 / Qt 插件、OpenSSL、SQLite、全部矢量图标与离线资源）。
 - 脚本强制校验 Python 路径为 `D:\code\miniforge\pac\envs\sd310\python.exe`，不会调用其它解释器。
 - 每次构建使用 `_dev\build_runs\pyinstaller_<时间戳>` 全新工作目录，**不执行 `--clean`，不删除任何已有文件**；如果 `dist` 已有同名 exe，会先移动到 `dist\_archive\<时间戳>\` 保留，再生成新版本。
-- 使用 `packaging\app.ico` 与 `packaging\version_info.txt` 写入程序图标和 1.0.6.0 版本资源。
+- 使用 `packaging\app.ico` 与 `packaging\version_info.txt` 写入程序图标和 1.0.7.0 版本资源。
 - 构建依赖见 `requirements-build.txt`（PyInstaller + PySide6）。图标源文件 `packaging\app_icon.png` 仅用于生成 ico，不是运行时输入。
 
 ### 独立验证方法
@@ -168,6 +168,8 @@ pro17SibaNews/
 - **v1.0.5 打包后真实联网验证**：在自包含副本 `_dev/exe_validation/portable_v109/SibaNewsDesk.exe` 中点击「同步最新热点」，隔离 profile 从 54 条离线资讯开始，实际联网后 SQLite 共 212 条（旧综合资讯 45、B站 106、360资讯 60、小红书 1），本次日志记录抓取 211、新增 158、重复 40、过滤 0；数据源状态四项全部实测正常：360资讯 90 条、B站 120 条、小红书公开索引 1 条、官网名册 771 位；完整性检查 `ok`。独立冷启动报告 `_dev/exe_validation/report_standalone_v109.json`，打包后的真实状态区截图 `_dev/exe_validation/v105_final_shots/01_packaged_live_source_status.png`。这些数字是当次公开索引的结果，不代表固定数量或各来源的完整性。
 - **v1.0.6 页码直达与主题切换修复**：热点聚合与图集的底栏新增「跳至 [页码] 页 → 跳转」，支持输入页码后按 Enter 或点击按钮；单页结果自动禁用，切筛选、重建主题后状态保持同步。`_dev/test_v106_pagination_theme.py` 用 754 条离线夹具验证 63 页中的指定跳转、边界钳制、键盘回车、上一页 / 下一页同步、空结果禁用与重建后可用，并验证图集直达第 17 / 28 页。截图位于 `_dev/v106_shots/`，日志 `_dev/test_v106_pagination_theme.log`。同步修复了主题重建时短暂出现的空白小窗：AI 创作台的空状态控件在父级布局尚未接管时被短暂显示成 288×235 的独立顶层窗口；现在它在创建时即归属于隐藏的预览卡片，仅保留原有加载遮罩与平滑过渡。Qt 顶层窗口事件追踪、回归断言与独立桌面录屏前后对比见 `_dev/theme_widget_events_last_run.log`、`_dev/theme_external_afterfix_1/`。
 - **v1.0.6 打包后实测**：隔离冷启动验证报告为 `_dev/exe_validation/report_standalone_v110.json`（2.61 秒出现主窗口，嵌入解释器与依赖全部来自 `_MEI` 临时目录，无 sd310 / 源码模块，干净退出，SQLite 完整性 `ok`）。在最终自包含副本中实际切换深色主题，并以独立桌面录屏复核：主题过渡连续帧 151–174 中不再出现白色小窗或亮色矩形；同尺度下修复前实拍最长近白连续块为 36 个采样列，修复后的遮罩帧最大仅 2 列（仅加载文字/高光）。对照材料：`_dev/packaged_theme_capture_1/sheet_zoom_158_179.png`（修复前）、`_dev/packaged_theme_afterfix_v106/sheet_packaged_v106.png`（修复后）、`_dev/v106_shots/05-07_packaged_*.jpg`。在打包程序中进入热点聚合（54 条 / 5 页）：输入 4 并点击跳转后页码变为「第 4 / 5 页」且卡片内容更新；双击页码框后键入 5 并按 Enter，直接到达「第 5 / 5 页」，下一页按钮自动禁用。截图位于 `_dev/exe_validation/v106_final_shots/`。
+- **v1.0.7 Windows 文本清晰度优化**：应用入口在创建 Qt 窗口前请求原生 GDI ClearType 光栅器（`QT_QPA_PLATFORM=windows:nodirectwrite`，仍尊重用户显式设置的 Qt 平台），让小字号中文笔画吸附像素网格，避免 DirectWrite 分数步进造成的发虚、锯齿感。同时提升浅/深色主题的辅助文字对比度：白天 `muted` #8E7B86 → #6F5B66（白底对比 3.94 → 6.24）、`faint` #B6A5AE → #93808C（2.34 → 3.68），正文/次级文字也适当加深；深色 `muted`/`faint` 提升至 7.02 / 4.38。`_dev/test_font_rendering_v107.py` 验证了入口策略、显式平台尊重和对比度，并在等线（DengXian，用户截图所用字体）大号白天 2529×1357、微软雅黑 UI 标准深色 125%、Noto Sans SC 特大白天 175% 下实渲通过，日志 `_dev/test_font_rendering_v107.log`。用户截图同尺寸对照见 `_dev/font_diag/crops/before_after_wide_text_2x.png`，字体引擎实验保存在 `_dev/font_diag/`（仅诊断资料，不属于运行时依赖）。
+- **v1.0.7 最终打包验证**：`dist/SibaNewsDesk.exe` 73.58 MB，SHA-256 `500399fa3693c17e8f83668113c68886d512ef5797c6f319022e272a426faebd`，Windows 文件/产品版本资源 `1.0.7.0`。复制到 `_dev/exe_validation_v107/portable_v112/`，在清除 PYTHON/CONDA/VIRTUAL_ENV/PIP/QT 等变量、仅保留系统 PATH 的隔离环境中冷启动 2.54 秒出现主窗口；冻结进程日志确认 `frozen=True`、`rasterizer_platform=windows:nodirectwrite`、`Qt=6.9.2`，无异常堆栈。打包界面实际切换深色并确认按钮、遮罩与成功提示正常；SQLite `integrity_check=ok`，753 位去重成员、54 条初始资讯；测试后正常关闭，无残留进程。完整报告 `_dev/exe_validation_v107/report_standalone_v112.json`，运行日志 `_dev/exe_validation_v107/standalone_v112_app_final.log`。
 
 > 说明：AI 生成链路在自动化测试中使用本地兼容 mock 验证协议、解析、落库与界面；没有可用的真实厂商 API Key 时不会产生付费调用。填入自己的 Key 并在「AI 配置」测试成功即可实际生成。
 
