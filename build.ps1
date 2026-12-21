@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     使用 sd310 环境将「丝芭热点播报」打包为单个免安装的 Windows 可执行文件。
 
@@ -19,7 +19,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$ProjectRoot = $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($ProjectRoot)) {
+    throw '无法定位项目目录（PSScriptRoot 为空）；请用 -File 方式运行 build.ps1。'
+}
 if (-not (Test-Path -LiteralPath $PythonPath -PathType Leaf)) {
     throw "未找到指定的 Python 环境：$PythonPath"
 }
@@ -95,9 +98,16 @@ $EnvRoot = Split-Path -Parent $PythonPath
 # 直接调用 python.exe 时它们不在 PATH 中，PyInstaller 会漏打包；构建期间临时前置。
 $env:PATH = "$EnvRoot\Library\bin;$EnvRoot\Library\usr\bin;$EnvRoot\Scripts;$EnvRoot;$SavedPath"
 try {
+    # Windows PowerShell 5 treats native stderr as a terminating error when
+    # ErrorActionPreference is Stop. PyInstaller writes progress to stderr,
+    # so temporarily let its redirected output reach the log and judge the
+    # build by the real process exit code below.
+    $NativeErrorPreference = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
     & $PythonPath -X utf8 @pyiArgs *> $LogAbs
     $code = $LASTEXITCODE
 } finally {
+    $ErrorActionPreference = $NativeErrorPreference
     $env:PATH = $SavedPath
     Pop-Location
 }

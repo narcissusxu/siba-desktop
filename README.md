@@ -2,9 +2,9 @@
 
 面向 SNH48 GROUP 粉丝与内容创作者的一款 **Windows 桌面资讯工作台**：把热点聚合、成员图鉴、图集收藏、成员档案维护、AI 辅助写稿与新闻稿导出放进同一个本地优先的应用里。界面采用浆果玫红品牌色，支持明亮 / 黑夜 / 跟随系统主题。
 
-> 版本：1.0.8　｜　界面与打包语言：简体中文　｜　仅支持 64 位 Windows 10 / 11
+> 版本：1.0.10　｜　界面与打包语言：简体中文　｜　仅支持 64 位 Windows 10 / 11
 
-![首页概览 · 无边框圆角窗口与背景粒子](_dev/chrome_v108_shots/01_normal_light_particles_on.png)
+![首页概览 · 极光毛玻璃、圆角窗口与背景粒子](_dev/glass_shots/01_home_glass_light.png)
 
 ## 一、直接使用（免安装）
 
@@ -29,13 +29,13 @@
 
 ### 界面预览
 
-| 首页概览 · 浅色 / 标准字重 / 粒子开启 | 外观与主题 · 深色 / 半粗 / 粒子开启 |
+| 首页概览 · 浅色极光毛玻璃 | 外观与主题 · 深色极光毛玻璃 |
 | --- | --- |
-| ![首页概览](_dev/chrome_v108_shots/01_normal_light_particles_on.png) | ![深色外观设置](_dev/chrome_v108_shots/04_appearance_dark_semibold_particles_on.png) |
-| **首页概览 · 半粗字重** | **最大化 · 深色 / 粒子背景** |
-| ![半粗字重首页](_dev/chrome_v108_shots/03_home_semibold.png) | ![最大化](_dev/chrome_v108_shots/05_maximized_dark.png) |
+| ![浅色极光毛玻璃首页](_dev/glass_shots/01_home_glass_light.png) | ![深色极光毛玻璃设置](_dev/glass_shots/20_dark_settings.png) |
+| **热点聚合 · 深色 / 鼠标经过卡片** | **热点聚合 · 深色 / 鼠标经过按钮** |
+| ![深色卡片指针光效](_dev/glass_shots/28_dark_hot_card_pointer_light.png) | ![深色按钮指针光效](_dev/glass_shots/24_dark_hot_button_pointer_light.png) |
 
-更多真实渲染截图：本轮无边框外观与字重回归位于 `_dev/chrome_v108_shots/`，实际桌面合成效果见 `_dev/chrome_native_clean_crop.png`；历史功能截图位于 `_dev/shots/`、`_dev/jump_shots/`、`_dev/source_shots/` 等目录。
+更多真实渲染截图：v1.0.9 浅 / 深色六页与真实系统指针悬停截图位于 `_dev/glass_shots/`，独立打包程序实测位于 `_dev/exe_validation_v109/`；v1.0.8 原生窗口与字重回归位于 `_dev/chrome_v108_shots/`；历史功能截图位于 `_dev/shots/`、`_dev/jump_shots/`、`_dev/source_shots/` 等目录。
 
 ## 二、AI 配置说明
 
@@ -96,7 +96,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 - 输出：`dist\SibaNewsDesk.exe`（实测约 74 MB，单文件、内嵌 Python 解释器、PySide6 / Qt 插件、OpenSSL、SQLite、全部矢量图标与离线资源）。
 - 脚本强制校验 Python 路径为 `D:\code\miniforge\pac\envs\sd310\python.exe`，不会调用其它解释器。
 - 每次构建使用 `_dev\build_runs\pyinstaller_<时间戳>` 全新工作目录，**不执行 `--clean`，不删除任何已有文件**；如果 `dist` 已有同名 exe，会先移动到 `dist\_archive\<时间戳>\` 保留，再生成新版本。
-- 使用 `packaging\app.ico` 与 `packaging\version_info.txt` 写入程序图标和 1.0.8.0 版本资源。
+- 使用 `packaging\app.ico` 与 `packaging\version_info.txt` 写入程序图标和 1.0.10.0 版本资源。
 - 构建依赖见 `requirements-build.txt`（PyInstaller + PySide6）。图标源文件 `packaging\app_icon.png` 仅用于生成 ico，不是运行时输入。
 
 ### 独立验证方法
@@ -134,6 +134,7 @@ pro17SibaNews/
 │   ├── image_cache.py              # 异步图片缓存、圆形头像与圆角封面
 │   ├── icons.py / theme.py         # 内嵌 SVG 图标库、双主题样式表、字重缩放
 │   ├── window_chrome.py            # 自绘圆角窗体、融合标题栏、窗口按钮、粒子层
+│   ├── glass.py                    # 极光环境、毛玻璃卡片材质与指针响应光效
 │   ├── widgets.py                  # 通用控件、资讯卡片、Toast 等
 │   ├── dialogs.py                  # 资讯详情、成员撰写确认、历史稿件等
 │   ├── pages_core.py               # 首页、热点聚合、成员百科
@@ -171,6 +172,12 @@ pro17SibaNews/
 - **v1.0.7 最终打包验证**：`dist/SibaNewsDesk.exe` 73.58 MB，SHA-256 `500399fa3693c17e8f83668113c68886d512ef5797c6f319022e272a426faebd`，Windows 文件/产品版本资源 `1.0.7.0`。复制到 `_dev/exe_validation_v107/portable_v112/`，在清除 PYTHON/CONDA/VIRTUAL_ENV/PIP/QT 等变量、仅保留系统 PATH 的隔离环境中冷启动 2.54 秒出现主窗口；冻结进程日志确认 `frozen=True`、`rasterizer_platform=windows:nodirectwrite`、`Qt=6.9.2`，无异常堆栈。打包界面实际切换深色并确认按钮、遮罩与成功提示正常；SQLite `integrity_check=ok`，753 位去重成员、54 条初始资讯；测试后正常关闭，无残留进程。完整报告 `_dev/exe_validation_v107/report_standalone_v112.json`，运行日志 `_dev/exe_validation_v107/standalone_v112_app_final.log`。
 - **v1.0.8 融合窗口、大圆角、背景粒子与自定义字重**：新增 `window_chrome.py`，普通窗口采用无边框透明顶层、14 px 投影边距与 24 px 圆角，品牌区和自绘最小化 / 最大化（还原）/ 关闭按钮与侧栏、内容共用连续渐变标题栏；边缘与四角提供原生命中区（支持真实鼠标缩放、标题栏拖动与双击最大化，最大化时去掉圆角/投影并占满工作区）。内容底层为自绘粒子层，默认开启，可在「设置 → 外观与主题 → 背景粒子」关闭并停止计时动画；不拦截鼠标。新增四档整体字重：纤细 / 标准 / 半粗 / 粗体，默认标准与旧版样式表逐字节一致；调整后全应用普通正文、标题、按钮同步变化且立即落盘，重启保留。`_dev/test_chrome_v108.py` 的 **37 项**确定性检查全部通过（含字重缩放与边界、原始标准 CSS、透明窗口、标题栏按钮、粒子运动/关闭、完整命中区矩阵、主题重建、最大化/还原、重启恢复）；截图 `_dev/chrome_v108_shots/`，日志 `_dev/test_chrome_v108.log`。
 - **v1.0.8 原生交互与最终打包验证**：在真实桌面合成下复核了透明投影边距、24 px 大圆角、渐变标题栏与粒子层；用系统指针实际验证了标题栏拖动（窗口位移 45×30 px）、右下角拖动缩放（1468×928 → 1403×954）以及最大化、还原、最小化、关闭。最终 `dist/SibaNewsDesk.exe` 为 **77,171,675 字节（73.6 MB）**，SHA-256 `593d9bdc86ef18861eb2342ec592fb5dc1b0e82fec3e3404b33632824f1bc075`，文件 / 产品版本资源 `1.0.8.0`。复制到 `_dev/exe_validation_v108/portable_v113/`，清除 PYTHON / CONDA / VIRTUAL_ENV / PIP / QT 等变量并仅保留系统 PATH 后冷启动 **2.57 秒**出现主窗口；冻结日志确认 `frozen=True`、`rasterizer_platform=windows:nodirectwrite`，SQLite `integrity_check=ok`（753 位去重成员、54 条离线资讯），无异常堆栈。对冻结窗口逐点验证了透明投影区 / 标题栏 / 正文 / 四边 / 四角的原生命中值，随后在打包程序中真实点击最大化 / 还原 / 最小化；通过界面实际切换深色、选择「粗体」并关闭「背景粒子」，读取隔离数据库确认 `theme=dark`、`font_weight=bold`、`particles=0`，关闭并从同一隔离目录重启后外观、粗体与粒子关闭状态均保留。隔离冷启动截图 `_dev/exe_validation_v108/standalone_v113_native_desktop_crop.png`，报告 `_dev/exe_validation_v108/report_partial_v113.json`，打包后状态截图位于 `_dev/exe_validation_v108/`。
+- **v1.0.9 极光毛玻璃、指针响应光效与标题对齐**：新增 `glass.py`，由 `GlassAtmosphere` 在应用级事件过滤器中统一接管卡片、统计卡、侧栏浮层、横幅、提示条、对话框等 QFrame 的绘制：底层薄荷 / 粉 / 淡紫 / 暖杏极光环境经下采样与缓存后映射到玻璃卡片，再叠加薄色纱、柔光、细微颗粒与渐变亮边；深色对应紫红 / 莓粉 / 靛蓝极光与暗色半透材质。主界面六页、侧栏状态卡与资讯 / 稿件弹窗同步适配；原生大圆角、阴影、标题栏按钮与自定义字重保留。标题栏品牌名改为独立居中列，实测图标中心与“丝芭热点播报”文字中心均位于 y=26.0 px，副标题保持原有字距。
+- **v1.0.9 自绘指针光效**：`PointerGlowOverlay` 以约 30 fps 跟随系统指针，鼠标经过玻璃卡片时在指针处产生由透明渐隐的玫红 / 珍珠白柔光与提亮轮廓，离开后淡出；经过主要 / 次要 / 分类按钮或分段按钮时显示贴合圆角的指针柔光、亮边与按钮外光晕；填充按钮内部高光限制强度，保持文字可读；输入框、文本标签不拦截、不遮挡操作。关闭“背景粒子”不会关闭指针光效；减少动效模式与主题过渡可正常抑制 / 恢复指针层，主题重建后不会残留已销毁控件。
+- **v1.0.9 验证**：`_dev/test_glass_v109.py` 通过，核验 1.0.9 版本、品牌标题与图标中心对齐、浅 / 深色极光与毛玻璃缓存、六页玻璃控件覆盖、热点新闻卡 / 主按钮 / 次按钮 / 设置卡的指针目标命中与离开清除、主题重建后的新卡片仍可命中且无 `QWidget::mapTo` 警告、模态资讯弹窗可正常打开。截图与真实指针测试在 `_dev/glass_shots/`、`_dev/glass_v109_test_shots/`，日志 `_dev/test_glass_v109.log`。
+- **v1.0.9 最终打包验证**：`dist/SibaNewsDesk.exe` 为 **77,182,268 字节（73.61 MB）**，SHA-256 `24ab30fc2f319c8916430641daba39aed4037f04ed501d00feaab8e784df7fe9`，文件 / 产品版本资源 `1.0.9.0`。仅复制该 exe 到 `_dev/exe_validation_v109/portable_v114/`，清除 Python / Conda / Qt 环境变量且仅保留系统 PATH 后冷启动约 **2.8 秒**出现主窗口；冻结日志确认 `frozen=True`、`rasterizer_platform=windows:nodirectwrite`、`Qt=6.9.2`，SQLite 完整性 `ok`，753 位去重成员、54 条离线资讯，正常关闭。在隔离打包程序中移动真实系统指针：移开后第一张热点卡与同步按钮无光效；移到卡片上出现粉色轮廓与局部柔光，移到同步按钮上出现亮边与外部玫红光晕。相同坐标的图块差异确认控件区域响应而远处像素不变。打包后的浅 / 深色极光毛玻璃、玻璃卡片指针悬停与完整报告保存在 `_dev/exe_validation_v109/`。
+- **v1.0.10 修复滚动区域的指针光效溢出**：成员百科履历时间线嵌在详情滚动区内，其完整绘制框可能延伸到滚动视口之外。指针光效层现在沿目标控件到主窗口的祖先生成可见区域裁剪，并与视口矩形及圆角路径相交；无论时间线、按钮或其他可滚动内容位于哪一段，柔光、描边与外溢光晕都不会画到视口、标题栏、侧栏或窗口之外。`_dev/test_timeline_glass_clip_v110.py` 在真实滚动到中段后悬停并再次滚动，确认光效只出现在可见的表格区域，实际滚动时裁剪实时同步，离开后光效清除且无 Qt 警告；`_dev/test_glass_v109.py` 的全量玻璃 / 指针回归同时通过。修复后的源码实拍 `_dev/timeline_clip_v110/02_dark_timeline_scrolled_hover_fixed.png`。
+- **v1.0.10 最终打包验证**：`dist/SibaNewsDesk.exe` 为 **77,183,522 字节（73.61 MB）**，SHA-256 `198fdf1c7cc5336b4a4038303b2995414b593467c7feb689f06a955024a61a04`，文件 / 产品版本资源 `1.0.10.0`。仅复制该 exe 到独立目录 `_dev/exe_validation_v110_run4/portable_v117/`，清除 Python / Conda / 虚拟环境 / Qt 环境变量并仅保留系统 PATH，使用干净 profile 冷启动 **2.71 秒**出现主窗口；冻结日志确认 `frozen=True`、`rasterizer_platform=windows:nodirectwrite`，SQLite 完整性 `ok`、753 位去重成员、54 条离线资讯、正常关闭。随后在打包程序中用真实系统鼠标点击切换深色并进入成员百科，在右侧详情使用系统滚轮向下滚动后悬停：与移开指针的基线相比，254,400 个变化像素全部位于详情视口内（边界 `(669,162)–(1392,723)`），视口外变化像素为 **0**。证据截图 `standalone_v115_members_dark.png`（滚动前）、`standalone_v115_timeline_scrolled_away.png`（滚动后无悬停）、`standalone_v115_timeline_scrolled_hover.png`（滚动后悬停）与报告 `report_standalone_v117.json` 均位于 `_dev/exe_validation_v110_run4/`。复验日志 `_dev/test_timeline_glass_clip_v110.log`、`_dev/test_glass_v109.log`、`_dev/validate_exe_v110_run4.log`。
 
 > 说明：AI 生成链路在自动化测试中使用本地兼容 mock 验证协议、解析、落库与界面；没有可用的真实厂商 API Key 时不会产生付费调用。填入自己的 Key 并在「AI 配置」测试成功即可实际生成。
 

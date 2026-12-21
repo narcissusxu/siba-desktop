@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 from . import __version__, icons
 from .config import APP_NAME, data_dir, default_download_dir
 from .dialogs import NewsDetailDialog
+from .glass import GlassAtmosphere
 from .image_cache import AvatarWidget
 from .loading import ActivityIndicator, LoadingOverlay
 from .member_utils import normalize_weibo_uid, weibo_profile_url
@@ -432,6 +433,10 @@ class MainWindow(QMainWindow):
         self._transition_timer.timeout.connect(self._run_pending_transition)
 
         apply_theme(QApplication.instance(), self.settings)
+        # Paints frosted glass over every card/material and drives the
+        # pointer-following light.  Installed before the widget tree exists so
+        # theme rebuilds automatically remain under the same renderer.
+        self.glass = GlassAtmosphere(self)
         self._build_ui()
         self.activity = ActivityIndicator(self)
         self.activity.set_motion(self._motion_enabled())
@@ -654,6 +659,9 @@ class MainWindow(QMainWindow):
         surface.set_chrome_palette(c)
         surface.set_radius(radius)
         titlebar.set_palette(c, radius)
+        glass = getattr(self, "glass", None)
+        if glass is not None:
+            glass.set_palette(c)
         if hasattr(self, "sidebar"):
             self.sidebar.setStyleSheet(
                 f"QFrame#Sidebar{{background:{c['sidebar']};border:none;border-bottom-left-radius:{int(radius)}px;}}"
@@ -771,6 +779,9 @@ class MainWindow(QMainWindow):
         self._update_nav()
         self._position_overlays()
         title, subtitle = self._loading_copy(name)
+        glass = getattr(self, "glass", None)
+        if glass is not None:
+            glass.suspend()
         overlay_token = self.loading_overlay.begin(title, subtitle, mode="page", full=False, colors=self._colors(), animated=True, min_ms=260)
         # Overlay tokens are global (shared with theme transitions); keep the
         # one issued for THIS page request instead of assuming they are equal.
@@ -895,6 +906,9 @@ class MainWindow(QMainWindow):
         else:
             subtitle = "正在点亮浅色界面 · 更新布局与字体…"
         self._theme_toast_pending = False
+        glass = getattr(self, "glass", None)
+        if glass is not None:
+            glass.suspend()
         self._theme_overlay_token = self.loading_overlay.begin(
             title, subtitle, mode="theme", full=True, colors=target_colors,
             animated=animated, min_ms=420,

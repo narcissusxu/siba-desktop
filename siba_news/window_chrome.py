@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import icons
+from .glass import paint_ambient
 from .theme import palette
 
 SHADOW_MARGIN = 14
@@ -141,6 +142,12 @@ class WindowSurface(QWidget):
         p.setPen(Qt.NoPen)
         p.setBrush(wash)
         p.drawPath(path)
+        # Soft aurora colour behind the translucent glass material.  Kept very
+        # low-contrast so copy stays calm and legible in both themes.
+        p.save()
+        p.setClipPath(path)
+        paint_ambient(p, rect, c)
+        p.restore()
         if radius > 0.01:
             p.setBrush(Qt.NoBrush)
             p.setPen(QPen(_rgba(c.get("border", "#EDE2E7"), 210 if c.get("name") == "dark" else 170), 1.0))
@@ -226,16 +233,24 @@ class WindowTitleBar(QWidget):
         self.mark.setAlignment(Qt.AlignCenter)
         self.mark.setStyleSheet("background: rgba(255,255,255,0.10); border-radius: 8px;")
         bl.addWidget(self.mark)
-        names = QVBoxLayout()
-        names.setContentsMargins(0, 0, 0, 0)
-        names.setSpacing(-2)
-        self.brand_title = QLabel("丝芭热点播报", self.brand)
+        # Pin the main wordmark's optical center to the 28px mark (y=12..40):
+        # its glyphs sit at y=18..34, centered on the mark's y=26 axis. The
+        # small English caption hangs underneath as a secondary overline.
+        names_wrap = QWidget(self.brand)
+        names_wrap.setObjectName("TitleBrandCopy")
+        names_wrap.setAttribute(Qt.WA_TranslucentBackground, True)
+        names_wrap.setAutoFillBackground(False)
+        names_wrap.setFixedHeight(TITLEBAR_HEIGHT)
+        names = QVBoxLayout(names_wrap)
+        names.setContentsMargins(0, 13, 0, 0)
+        names.setSpacing(0)
+        self.brand_title = QLabel("丝芭热点播报", names_wrap)
         self.brand_title.setObjectName("TitleBrandName")
-        self.brand_sub = QLabel("SIBA NEWS DESK", self.brand)
+        self.brand_sub = QLabel("SIBA NEWS DESK", names_wrap)
         self.brand_sub.setObjectName("TitleBrandSub")
         names.addWidget(self.brand_title)
         names.addWidget(self.brand_sub)
-        bl.addLayout(names)
+        bl.addWidget(names_wrap, 0, Qt.AlignTop)
         bl.addStretch(1)
         lay.addWidget(self.brand)
         lay.addStretch(1)
