@@ -108,6 +108,9 @@ DEFAULT_PROMPT = """你是一位严谨、专业的文娱编辑，熟悉 SNH48 GR
 DEFAULT_SETTINGS = {
     "theme": "light",
     "font_family": "Noto Sans SC",
+    # 0 lets existing v1.0.11 profiles migrate once on startup; new profiles
+    # are moved to the current bundled typography at the same point.
+    "typography_revision": "0",
     "mono_font": "Cascadia Mono",
     "font_size": "standard",
     "motion": "1",

@@ -76,10 +76,11 @@ def scaled_weight(weight: int, base: int | None = None) -> int:
 
 
 def _css(c: dict, fs: int, family: str, base_weight: int = 400) -> str:
+    from .typography import APP_FONT_FAMILY
     f = family.replace('"', "")
     t = Template(r"""
 * { outline: 0; }
-QWidget { color: $text; font-family: "$family", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif; font-size: ${fs}px; }
+QWidget { color: $text; font-family: "$family", "$bundled", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; font-size: ${fs}px; }
 QMainWindow, QWidget#AppRoot, QWidget#WindowSurface, QWidget#AppBody, QWidget#ParticleField { background: transparent; border: none; }
 QToolTip { background: $sidebar; color: #FFFFFF; border: 1px solid $sidebarHover; padding: 6px 9px; border-radius: 6px; }
 QFrame#Sidebar { background: $sidebar; border: none; }
@@ -235,7 +236,7 @@ QFrame#EmptyState { background: transparent; }
 QLabel#EmptyTitle { color: $text2; font-size: ${fsplus2}px; font-weight: 700; }
 QLabel#BigNumber { color: $accentText; font-size: 30px; font-weight: 800; }
 """)
-    rendered = t.substitute(c, family=f, fs=fs, title=fs + 13, h3=fs + 4, fsplus2=fs + 1, stat=fs + 14)
+    rendered = t.substitute(c, family=f, bundled=APP_FONT_FAMILY, fs=fs, title=fs + 13, h3=fs + 4, fsplus2=fs + 1, stat=fs + 14)
     if int(base_weight) != 400:
         rendered = re.sub(
             r"font-weight:\s*(\d+)",
@@ -277,7 +278,8 @@ def apply_theme(app, settings: dict):
             fs = int(raw_fs)
         except (TypeError, ValueError):
             fs = 14
-    family = settings.get("font_family") or "Microsoft YaHei UI"
+    from .typography import APP_FONT_FAMILY, resolve_ui_font_family
+    family = resolve_ui_font_family(settings.get("font_family"))
     weight_profile = resolve_font_weight(settings)
     base_weight = FONT_WEIGHT_BASE[weight_profile]
     # Re-selecting the same base style on every theme toggle forces Qt to
@@ -290,6 +292,7 @@ def apply_theme(app, settings: dict):
     # default font weight so a lighter/heavier profile affects them too.
     from PySide6.QtGui import QFont
     base_font = QFont(app.font())
+    base_font.setFamily(family)
     base_font.setWeight(QFont.Weight(base_weight))
     app.setFont(base_font)
     app.setStyleSheet(build_stylesheet(name, fs, family, weight_profile))

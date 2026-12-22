@@ -336,7 +336,9 @@ class ParticleField(QWidget):
         self._last = time.perf_counter()
         rng = random.Random(20261221)
         tones = ("accent", "violet", "gold", "teal", "accent", "violet")
-        count = 38
+        # A modest increase over the original 38 keeps the field airy while
+        # giving the canvas a touch more depth and movement on large screens.
+        count = 46
         self._particles = []
         for i in range(count):
             self._particles.append({

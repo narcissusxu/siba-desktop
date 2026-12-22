@@ -30,10 +30,10 @@ from .pages_core import TONE_BY_PLATFORM, page_header, theme_colors
 from .security import decrypt_secret, encrypt_secret, is_encrypted
 from .tasks import AITestWorker
 from .theme import FONT_WEIGHT_BASE, FONT_WEIGHT_LABEL, resolve_font_weight, scaled_weight
+from .typography import APP_FONT_FAMILY, FONT_CHOICES, resolve_ui_font_family
 from .widgets import Banner, ChipButton, SegmentedControl, ToggleSwitch, clear_layout, hline, icon_button, label, set_tag, tag
 
 
-FONT_CHOICES = ["Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "DengXian", "SimHei", "SimSun", "KaiTi", "Segoe UI"]
 AI_PROVIDERS = [("deepseek", "DeepSeek"), ("zhipu", "智谱 GLM"), ("custom", "自定义 · OpenAI 兼容")]
 
 
@@ -332,7 +332,7 @@ class SettingsPage(QWidget):
         self.font_combo = QComboBox()
         self.font_combo.setEditable(False)
         self.font_combo.addItems(FONT_CHOICES)
-        saved_family = self.settings.get("font_family") or FONT_CHOICES[0]
+        saved_family = resolve_ui_font_family(self.settings.get("font_family"))
         if self.font_combo.findText(saved_family) < 0:
             self.font_combo.addItem(saved_family)
         self.font_combo.setCurrentText(saved_family)
@@ -348,7 +348,7 @@ class SettingsPage(QWidget):
         fr = QHBoxLayout(font_row)
         fr.setContentsMargins(0, 0, 0, 0)
         fr.setSpacing(22)
-        fr.addWidget(_pref_cell("界面字体", "优先使用本机已安装的中文字体，未安装时自动回退。", self.font_combo), 1)
+        fr.addWidget(_pref_cell("界面字体", "默认使用随应用内置的 Noto Sans SC 五字重字库，也可选择本机其他字体。", self.font_combo), 1)
         fr.addWidget(_pref_cell("字号", "同时调整正文、标题与统计数字的大小。", self.size_seg), 1)
         lay.addWidget(font_row)
         self.weight_seg = SegmentedControl(
@@ -433,7 +433,7 @@ class SettingsPage(QWidget):
             return
         values = {
             "theme": self._theme,
-            "font_family": self.font_combo.currentText().strip() or "Microsoft YaHei UI",
+            "font_family": resolve_ui_font_family(self.font_combo.currentText()),
             "font_size": self._font_size,
             "font_weight": self._font_weight,
             "motion": "1" if self.motion_switch.isChecked() else "0",

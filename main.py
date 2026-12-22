@@ -30,17 +30,21 @@ def _configure_logging():
         logging.basicConfig(level=logging.INFO)
 
 
-def _prefer_native_windows_rendering() -> str:
-    """Use Windows' pixel-snapped GDI ClearType for the widget UI.
+def _prefer_clean_font_rendering() -> str:
+    """Use grayscale vector AA for the bundled static font family.
 
-    DirectWrite's fractional glyph advances make the small CJK UI text look
-    soft when the window is large on a 100%-scaled monitor.  GDI is the
-    rasterizer used by native Win32 controls.  Call before importing or
-    creating QApplication; an explicitly configured Qt platform still wins.
+    FreeType renders the shipped Noto Sans SC faces with smooth, rounded
+    grayscale edges: no ClearType colour fringes and no pixel-grid jaggies.
+    Call before importing or creating QApplication; an explicitly configured
+    Qt platform still wins.
     """
     if sys.platform == "win32" and not os.environ.get("QT_QPA_PLATFORM"):
-        os.environ["QT_QPA_PLATFORM"] = "windows:nodirectwrite"
+        os.environ["QT_QPA_PLATFORM"] = "windows:fontengine=freetype"
     return os.environ.get("QT_QPA_PLATFORM", "")
+
+
+# Kept as a harmless alias for older diagnostics that imported the private name.
+_prefer_native_windows_rendering = _prefer_clean_font_rendering
 
 
 def _install_excepthook():
@@ -64,7 +68,7 @@ def run() -> int:
     _configure_logging()
     _install_excepthook()
 
-    _prefer_native_windows_rendering()
+    _prefer_clean_font_rendering()
 
     # Windows taskbar identity (must happen before any window is created).
     if sys.platform == "win32":
@@ -88,7 +92,11 @@ def run() -> int:
     app.setApplicationDisplayName("丝芭偶像热点播报")
     app.setOrganizationName("SibaNewsDesk")
     app.setDesktopFileName("SibaNewsDesk")
-    app.setFont(QFont("Microsoft YaHei UI", 10))
+    from siba_news.typography import (
+        APP_FONT_FAMILY, ensure_typography_defaults, register_bundled_fonts,
+    )
+    register_bundled_fonts()
+    app.setFont(QFont(APP_FONT_FAMILY, 10))
 
     from siba_news.config import data_dir
     from siba_news.db import Database
@@ -99,6 +107,7 @@ def run() -> int:
     app.setWindowIcon(app_icon())
     logging.getLogger("siba_news.boot").info("Starting Siba News Desk · data=%s · frozen=%s", data_dir(), bool(getattr(sys, "frozen", False)))
     db = Database()
+    ensure_typography_defaults(db)
     try:
         seed_database(db)
     except Exception:
