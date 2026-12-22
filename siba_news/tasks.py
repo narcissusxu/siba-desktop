@@ -302,10 +302,15 @@ class LiveSearchWorker(QThread):
 
     done = Signal(dict)
 
-    def __init__(self, db, keyword: str, parent=None):
+    def __init__(self, db, keyword: str, parent=None, *, live_query: str = "", curated: bool = False):
         super().__init__(parent)
         self.db = db
         self.keyword = (keyword or "").strip()[:60]
+        # The local feed still filters by the visitor-facing keyword.  A
+        # curated CP lookup can use a second, more descriptive phrase for the
+        # public index (for example 马鹿 -> 马鹿SNH48).
+        self.live_query = (live_query or "").strip()[:60] or self.keyword
+        self.curated = bool(curated)
         self._cancel = threading.Event()
 
     def cancel(self):
@@ -313,24 +318,30 @@ class LiveSearchWorker(QThread):
 
     def run(self):
         started = time.monotonic()
-        summary = {"ok": False, "keyword": self.keyword, "fetched": 0, "added": 0, "duplicates": 0, "filtered": 0}
+        summary = {"ok": False, "keyword": self.keyword, "live_query": self.live_query, "curated": self.curated, "fetched": 0, "added": 0, "duplicates": 0, "filtered": 0, "irrelevant": 0}
         try:
-            raw_items = fetch_bilibili_search(self.keyword, page_size=20)
+            raw_items = fetch_bilibili_search(self.live_query, page_size=20)
             summary["fetched"] = len(raw_items)
             if raw_items and not self._cancel.is_set():
                 matcher = MemberMatcher(self.db.get_members(limit=5000))
                 engine = FilterEngine(self.db.get_rules(), [a["account"] for a in self.db.get_blocked_accounts()])
-                chunks = [c for c in re.split(r"\s+", self.keyword.casefold()) if c]
+                chunks = [c for c in re.split(r"\s+", self.live_query.casefold()) if c]
                 fetched_at = time.time()
                 for raw in raw_items:
                     if self._cancel.is_set():
                         break
-                    # For an explicit user query, require the phrase in the
-                    # video title or uploader name. Tag-only matches are often
-                    # group compilations unrelated to the searched person.
-                    text = f"{raw.get('title', '')} {raw.get('author', '')}".casefold()
-                    if not all(c in text for c in chunks):
-                        continue
+                    # A free-form query must occur in the title or uploader
+                    # name; tag-only hits are often unrelated compilations.
+                    # Curated CP lookups deliberately send a contextual index
+                    # phrase (e.g. 马鹿SNH48) whose results need not repeat the
+                    # whole phrase in every title.  They trust the public
+                    # index's ranking while still passing duplicate and local
+                    # content-filter checks.
+                    if not self.curated:
+                        text = f"{raw.get('title', '')} {raw.get('author', '')}".casefold()
+                        if not all(c in text for c in chunks):
+                            summary["irrelevant"] += 1
+                            continue
                     item = prepare_item(raw, matcher, fetched_at=fetched_at)
                     if self.db.news_exists(item["url_hash"], item["title_hash"]):
                         summary["duplicates"] += 1
@@ -348,7 +359,7 @@ class LiveSearchWorker(QThread):
                                                "source_url": item["url"], "published_at": item["published_at"]})
             summary["ok"] = True
         except Exception as e:
-            log.warning("live Bilibili search failed for %s: %s", self.keyword, e)
+            log.warning("live Bilibili search failed for %s: %s", self.live_query, e)
             summary["error"] = str(e)[:160]
         summary["elapsed"] = round(time.monotonic() - started, 2)
         if not self._cancel.is_set():

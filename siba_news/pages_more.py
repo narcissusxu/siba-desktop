@@ -447,6 +447,7 @@ class GalleryPage(QWidget):
         self.source = ""
         self.member_id = 0
         self._archive_member_name = ""
+        self._archive_origin = ""
         self.worker: PhotoDownloadWorker | None = None
         self.last_dir = self.db.get_setting("download_dir", "")
         root = QVBoxLayout(self)
@@ -588,6 +589,7 @@ class GalleryPage(QWidget):
             return False
         canonical_id = int(member["id"])
         self._archive_member_name = ""
+        self._archive_origin = ""
         self.search.set_keyword("")
         self.source = ""
         for key, button in self.source_buttons.items():
@@ -609,13 +611,7 @@ class GalleryPage(QWidget):
         self.scroll.horizontalScrollBar().setValue(0)
         return True
 
-    def open_history_member(self, name: str) -> bool:
-        """Open the gallery for a member who exists only in the history archive.
-
-        History records never reuse an active member id. Clear every other
-        filter and search public photo titles/sources/member names by the
-        historical name instead of calling :meth:`open_member` with its id.
-        """
+    def _open_archive_member(self, name: str, origin: str) -> bool:
         keyword = " ".join(str(name or "").split())
         if not keyword:
             return False
@@ -628,6 +624,7 @@ class GalleryPage(QWidget):
             button.setChecked(key == "")
         self.search.set_keyword(keyword)
         self._archive_member_name = keyword
+        self._archive_origin = origin
         self.page = 0
         self.banner.hide()
         self.refresh(reset_page=True)
@@ -635,19 +632,30 @@ class GalleryPage(QWidget):
         self.scroll.horizontalScrollBar().setValue(0)
         return True
 
+    def open_history_member(self, name: str) -> bool:
+        """Search collected public photos for a member in the history archive."""
+        return self._open_archive_member(name, "history")
+
+    def open_cp_member(self, name: str) -> bool:
+        """Search collected public photos for a person shown in a CP record."""
+        return self._open_archive_member(name, "cp")
+
     def _on_search(self, _):
         self._archive_member_name = ""
+        self._archive_origin = ""
         self.page = 0
         self.refresh()
 
     def _on_member_changed(self, _):
         self._archive_member_name = ""
+        self._archive_origin = ""
         self.member_id = int(self.member_combo.currentData() or 0)
         self.page = 0
         self.refresh()
 
     def _set_source(self, key: str):
         self._archive_member_name = ""
+        self._archive_origin = ""
         self.source = key
         for k, b in self.source_buttons.items():
             b.setChecked(k == key)
@@ -692,12 +700,20 @@ class GalleryPage(QWidget):
         self.cards = []
         if not self.rows:
             if self._archive_member_name:
-                empty = EmptyState(
-                    f"暂未收录「{self._archive_member_name}」的相关图集",
-                    "已按姓名检索全部公开图集。历史档案中的已核验肖像可在「历史成员」详情查看；后续同步的公开配图也会自动纳入检索。",
-                    "image",
-                    description_width=620,
-                )
+                if getattr(self, "_archive_origin", "history") == "cp":
+                    empty = EmptyState(
+                        f"已收录图集中暂未找到「{self._archive_member_name}」",
+                        "已按成员姓名检索全部公开图集。CP 档案中的头像仅用于人物识别，不替代公开图集；后续同步的公开配图也会自动纳入检索。",
+                        "image",
+                        description_width=620,
+                    )
+                else:
+                    empty = EmptyState(
+                        f"暂未收录「{self._archive_member_name}」的相关图集",
+                        "已按姓名检索全部公开图集。历史档案中的已核验肖像可在「历史成员」详情查看；后续同步的公开配图也会自动纳入检索。",
+                        "image",
+                        description_width=620,
+                    )
             else:
                 empty = EmptyState("还没有匹配的图片", "试试更换成员或来源；也可以在首页点击「同步最新热点」获取公开资讯配图。", "image")
             self.grid.addWidget(empty, 0, 0, 1, 4)
@@ -713,7 +729,10 @@ class GalleryPage(QWidget):
                 self.grid.addWidget(card, idx // cols, idx % cols)
         scope = self.member_combo.currentText() if self.member_id else ""
         if self._archive_member_name and not self.member_id:
-            scope = f"历史成员「{self._archive_member_name}」相关"
+            if getattr(self, "_archive_origin", "history") == "cp":
+                scope = f"CP 相关成员「{self._archive_member_name}」相关"
+            else:
+                scope = f"历史成员「{self._archive_member_name}」相关"
         self.result_label.setText(f"共 {self.total} 张图片" + (f"  ·  {scope}" if scope else ""))
         self.page_label.setText(f"第 {self.page + 1} / {pages} 页")
         self.prev_btn.setEnabled(self.page > 0)

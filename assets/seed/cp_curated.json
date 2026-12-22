@@ -1,0 +1,1278 @@
+{
+  "schema": "siba-cp-curated/1",
+  "title": "CP 追溯 · 首批人工策展档案",
+  "edition": "2026-12 首批 25 对",
+  "generated_at": "2026-12-22T21:54:55+08:00",
+  "notice": "本页是粉丝文化向的 CP 追溯资料，不是丝芭传媒官方 CP 名录。官方活动分类表示可核验的公开同台、报道或赛事记录；粉丝称谓来自社区公开讨论，不代表成员对名称的认可，也不构成对现实关系或私人生活的判断。",
+  "license_note": "入口摘要为编辑整理的说明文字；外部来源标题、链接与肖像版权归原作者及原平台所有。",
+  "entries": [
+    {
+      "id": "kahuang",
+      "name": "卡黄",
+      "aliases": [],
+      "category": "fan",
+      "badge": "初代 NII",
+      "tone": "rose",
+      "members": [
+        {
+          "name": "李艺彤",
+          "roster": "history",
+          "portrait": "history_liyitong.jpg",
+          "meta": "SNH48 二期生 · 明星殿堂"
+        },
+        {
+          "name": "黄婷婷",
+          "roster": "history",
+          "portrait": "history_huangtingting.jpg",
+          "meta": "SNH48 二期生 · 往期正式成员"
+        }
+      ],
+      "summary": "李艺彤与黄婷婷同为 SNH48 二期生，是初代 Team NII 经常被观众一起回望的早期搭档。“卡黄”作为粉丝合称，承载了许多人对二期生剧场时期的记忆。",
+      "highlights": [
+        {
+          "tag": "同期",
+          "text": "两人均于 2013 年以 SNH48 二期生身份进入公众视野。"
+        },
+        {
+          "tag": "同队",
+          "text": "早期同属 Team NII，公演与团体活动留下了丰富的早期影像。"
+        },
+        {
+          "tag": "名称",
+          "text": "“卡黄”由粉丝从两人名字中各取一字组合，是可核验的社区称谓。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        },
+        {
+          "title": "知乎：塞纳河十周年十大 CP 讨论",
+          "url": "https://www.zhihu.com/question/552210877"
+        }
+      ],
+      "hot_query": "卡黄",
+      "live_query": "卡黄"
+    },
+    {
+      "id": "malu",
+      "name": "马鹿",
+      "aliases": [],
+      "category": "fan",
+      "badge": "初代 NII",
+      "tone": "violet",
+      "members": [
+        {
+          "name": "冯薪朵",
+          "roster": "history",
+          "portrait": "history_fengxinduo.jpg",
+          "meta": "SNH48 二期生 · 往期正式成员"
+        },
+        {
+          "name": "陆婷",
+          "roster": "official",
+          "portrait": "official_10030.jpg",
+          "meta": "SNH48 二期生 · 荣誉毕业生",
+          "sid": "10030"
+        }
+      ],
+      "summary": "冯薪朵与陆婷同为 SNH48 二期生，也是初代 Team NII 的同期伙伴。粉丝以“马鹿”记录两人同队时期的舞台与综艺片段，是早期二期生群像中辨识度很高的称谓。",
+      "highlights": [
+        {
+          "tag": "同期",
+          "text": "两人同属 SNH48 二期生，是 NII 创立阶段的成员。"
+        },
+        {
+          "tag": "舞台记忆",
+          "text": "在二期生公演与团体活动中，两人多次以同队成员身份出现。"
+        },
+        {
+          "tag": "使用场景",
+          "text": "如今“马鹿”主要用于粉丝回望初代 NII 的文化讨论。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        },
+        {
+          "title": "知乎：塞纳河十周年十大 CP 讨论",
+          "url": "https://www.zhihu.com/question/552210877"
+        }
+      ],
+      "hot_query": "马鹿",
+      "live_query": "马鹿SNH48"
+    },
+    {
+      "id": "daimo",
+      "name": "戴莫",
+      "aliases": [],
+      "category": "fan",
+      "badge": "一期生",
+      "tone": "ocean",
+      "members": [
+        {
+          "name": "戴萌",
+          "roster": "official",
+          "portrait": "official_10003.jpg",
+          "meta": "SNH48 一期生 · 荣誉毕业生",
+          "sid": "10003"
+        },
+        {
+          "name": "莫寒",
+          "roster": "official",
+          "portrait": "official_10007.jpg",
+          "meta": "SNH48 一期生 · 荣誉毕业生",
+          "sid": "10007"
+        }
+      ],
+      "summary": "戴萌与莫寒同属 SNH48 一期生，是 Team SII 早期舞台与团体记忆的重要成员。观众把两人的姓氏合称“戴莫”，这个名字常出现在回望初代 SII 的讨论里。",
+      "highlights": [
+        {
+          "tag": "同期",
+          "text": "两人均为 2012 年出道的 SNH48 一期生。"
+        },
+        {
+          "tag": "同队",
+          "text": "早期共同属于 Team SII，参与了团体草创阶段的公演。"
+        },
+        {
+          "tag": "文化记忆",
+          "text": "“戴莫”是粉丝以姓氏为基础形成的简洁合称。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        },
+        {
+          "title": "知乎：塞纳河十周年十大 CP 讨论",
+          "url": "https://www.zhihu.com/question/552210877"
+        }
+      ],
+      "hot_query": "戴莫",
+      "live_query": "戴莫"
+    },
+    {
+      "id": "xiaoqian",
+      "name": "肖钱",
+      "aliases": [],
+      "category": "fan",
+      "badge": "一期生",
+      "tone": "amber",
+      "members": [
+        {
+          "name": "孔肖吟",
+          "roster": "official",
+          "portrait": "official_10005.jpg",
+          "meta": "SNH48 一期生 · 荣誉毕业生",
+          "sid": "10005"
+        },
+        {
+          "name": "钱蓓婷",
+          "roster": "official",
+          "portrait": "official_10008.jpg",
+          "meta": "SNH48 一期生 · 荣誉毕业生",
+          "sid": "10008"
+        }
+      ],
+      "summary": "孔肖吟与钱蓓婷同为 SNH48 一期生，也都是 Team SII 早期成员。粉丝分别取两人名字中的“肖”与“钱”组成“肖钱”，记录初代成员并肩成长的阶段。",
+      "highlights": [
+        {
+          "tag": "同期",
+          "text": "两人同属 2012 年出道的 SNH48 一期生。"
+        },
+        {
+          "tag": "同队",
+          "text": "早期同为 Team SII 成员，参与多场剧场公演。"
+        },
+        {
+          "tag": "名称",
+          "text": "合称直接取自两人名字中的字，简短而有辨识度。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        }
+      ],
+      "hot_query": "肖钱",
+      "live_query": "肖钱SNH48"
+    },
+    {
+      "id": "qiwuzhe",
+      "name": "七五折",
+      "aliases": [
+        "75折"
+      ],
+      "category": "fan",
+      "badge": "一期生",
+      "tone": "rose",
+      "members": [
+        {
+          "name": "许佳琪",
+          "roster": "official",
+          "portrait": "official_10015.jpg",
+          "meta": "SNH48 一期生 · 荣誉毕业生",
+          "sid": "10015"
+        },
+        {
+          "name": "吴哲晗",
+          "roster": "official",
+          "portrait": "official_10013.jpg",
+          "meta": "SNH48 一期生 · 荣誉毕业生",
+          "sid": "10013"
+        }
+      ],
+      "summary": "许佳琪与吴哲晗同为一期生，早期都在 Team SII 的舞台上被观众熟知。社区借用数学中的折扣说法“七五折”作为两人的粉丝合称，带着早期 SNH48 网络讨论特有的俏皮感。",
+      "highlights": [
+        {
+          "tag": "同期",
+          "text": "两人均为 SNH48 一期生。"
+        },
+        {
+          "tag": "同队",
+          "text": "在 Team SII 早期公演阶段有共同的团体活动记录。"
+        },
+        {
+          "tag": "语言趣味",
+          "text": "称谓不是官方组合名，而是粉丝文化中的谐音式昵称。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        },
+        {
+          "title": "知乎：塞纳河十周年十大 CP 讨论",
+          "url": "https://www.zhihu.com/question/552210877"
+        }
+      ],
+      "hot_query": "七五折",
+      "live_query": "七五折CP"
+    },
+    {
+      "id": "xiongju",
+      "name": "熊鞠",
+      "aliases": [],
+      "category": "fan",
+      "badge": "早期记忆",
+      "tone": "violet",
+      "members": [
+        {
+          "name": "赵嘉敏",
+          "roster": "history",
+          "portrait": "history_zhaojiamin.jpg",
+          "meta": "SNH48 一期生 · 往期正式成员"
+        },
+        {
+          "name": "鞠婧祎",
+          "roster": "history",
+          "portrait": "history_jujingyi.jpg",
+          "meta": "SNH48 二期生 · 明星殿堂"
+        }
+      ],
+      "summary": "赵嘉敏是 SNH48 一期生，鞠婧祎是二期生。两人同为团体早期极具代表性的成员，粉丝以“熊鞠”记录她们在 SNH48 上升阶段留下的共同公众记忆。",
+      "highlights": [
+        {
+          "tag": "不同期次",
+          "text": "一位来自一期生，一位来自二期生，是早期跨期成员搭档。"
+        },
+        {
+          "tag": "团体记忆",
+          "text": "两人的活动影像见证了 SNH48 从剧场走向更广泛大众视野的阶段。"
+        },
+        {
+          "tag": "材料提示",
+          "text": "本页肖像与履历来自公开资料，最新动态以本人及官方发布为准。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        },
+        {
+          "title": "知乎：塞纳河十周年十大 CP 讨论",
+          "url": "https://www.zhihu.com/question/552210877"
+        }
+      ],
+      "hot_query": "熊鞠",
+      "live_query": "熊鞠CP"
+    },
+    {
+      "id": "heimiao",
+      "name": "黑喵",
+      "aliases": [],
+      "category": "official",
+      "badge": "金曲舞台",
+      "tone": "violet",
+      "members": [
+        {
+          "name": "袁一琦",
+          "roster": "official",
+          "portrait": "official_10163.jpg",
+          "meta": "SNH48 七期生 · 荣誉毕业生",
+          "sid": "10163"
+        },
+        {
+          "name": "沈梦瑶",
+          "roster": "history",
+          "portrait": "official_10104.jpg",
+          "meta": "SNH48 五期生 · 往期正式成员",
+          "sid": "10104"
+        }
+      ],
+      "summary": "袁一琦与沈梦瑶曾在 SNH48 GROUP 第九届年度金曲大赏共同演绎《黑与白》。“黑喵”是粉丝由两人昵称线索延伸出的合称；官方舞台记录，是这一条目最清晰可核验的公共线索。",
+      "highlights": [
+        {
+          "tag": "官方同台",
+          "text": "第九届年度金曲大赏曜阳组，两人合作呈现了《黑与白》。"
+        },
+        {
+          "tag": "名称来源",
+          "text": "“黑喵”取自粉丝熟悉的昵称线索，不属于官方组合名。"
+        },
+        {
+          "tag": "资料边界",
+          "text": "只记录公开舞台与粉丝称谓，不推断现实中的私人关系。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "官方：第九届年度金曲大赏落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202302/6115.html"
+        },
+        {
+          "title": "知乎：如何评价袁一琦与沈梦瑶的搭档讨论",
+          "url": "https://www.zhihu.com/question/62491038"
+        }
+      ],
+      "hot_query": "黑喵",
+      "live_query": "黑喵CP"
+    },
+    {
+      "id": "zuojia",
+      "name": "左佳",
+      "aliases": [],
+      "category": "fan",
+      "badge": "GNZ48",
+      "tone": "rose",
+      "members": [
+        {
+          "name": "左婧媛",
+          "roster": "official",
+          "portrait": "official_10273.jpg",
+          "meta": "SNH48 六期生 · 在团",
+          "sid": "10273"
+        },
+        {
+          "name": "唐莉佳",
+          "roster": "official",
+          "portrait": "official_30028.jpg",
+          "meta": "SNH48 六期生 · 荣誉毕业生",
+          "sid": "30028"
+        }
+      ],
+      "summary": "左婧媛与唐莉佳常在 GNZ48 相关的早期搭档讨论中被一并提起，粉丝称其为“左佳”。这一称谓主要活跃在舞台片段、粉丝二创与社区回顾中，并不是官方关系认定。",
+      "highlights": [
+        {
+          "tag": "名称",
+          "text": "“左佳”分别取自两人的名字用字，是粉丝常用的简称。"
+        },
+        {
+          "tag": "团体语境",
+          "text": "两人的被讨论经历与 GNZ48 的成长阶段紧密相连。"
+        },
+        {
+          "tag": "资料边界",
+          "text": "社区讨论只能说明称谓的流行程度，不能替代当事人的公开说明。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "知乎专栏：SNH48 GROUP 搭档记录整理",
+          "url": "https://zhuanlan.zhihu.com/p/2045968368151353207"
+        },
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        }
+      ],
+      "hot_query": "左婧媛",
+      "live_query": "左婧媛唐莉佳"
+    },
+    {
+      "id": "danke",
+      "name": "蛋壳",
+      "aliases": [
+        "陈珂郑丹妮"
+      ],
+      "category": "official",
+      "badge": "第三季亚军",
+      "tone": "amber",
+      "members": [
+        {
+          "name": "陈珂",
+          "roster": "official",
+          "portrait": "official_30001.jpg",
+          "meta": "SNH48 五期生 · 荣誉毕业生",
+          "sid": "30001"
+        },
+        {
+          "name": "郑丹妮",
+          "roster": "official",
+          "portrait": "official_30032.jpg",
+          "meta": "SNH48 六期生 · 暂休",
+          "sid": "30032"
+        }
+      ],
+      "summary": "陈珂与郑丹妮的拍档名“蛋壳”本身就被官方报道使用。两人在《最佳拍档》第三季获得亚军，并跻身整季总计分前四；此前还在第九届金曲大赏合作了《Hate 2 Love》。",
+      "highlights": [
+        {
+          "tag": "官方赛果",
+          "text": "《最佳拍档》第三季总决赛中，“蛋壳”获得亚军。"
+        },
+        {
+          "tag": "金曲舞台",
+          "text": "第九届年度金曲大赏曜阳组，两人搭档演绎《Hate 2 Love》。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "官方：最佳拍档第三季落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202310/6250.html"
+        },
+        {
+          "title": "官方：第九届年度金曲大赏落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202302/6115.html"
+        }
+      ],
+      "hot_query": "陈珂",
+      "live_query": "陈珂郑丹妮"
+    },
+    {
+      "id": "shuihui",
+      "name": "水灰",
+      "aliases": [],
+      "category": "fan",
+      "badge": "四期生",
+      "tone": "ocean",
+      "members": [
+        {
+          "name": "杨冰怡",
+          "roster": "official",
+          "portrait": "official_10093.jpg",
+          "meta": "SNH48 四期生 · Team X 在团",
+          "sid": "10093"
+        },
+        {
+          "name": "冯晓菲",
+          "roster": "official",
+          "portrait": "official_10082.jpg",
+          "meta": "SNH48 四期生 · Team X 暂休",
+          "sid": "10082"
+        }
+      ],
+      "summary": "杨冰怡与冯晓菲同为 SNH48 四期生，并曾同属 Team X。粉丝从昵称“水水”“灰灰”中各取一字，合称“水灰”，用来记录四期生同队成长的舞台记忆。",
+      "highlights": [
+        {
+          "tag": "同期同队",
+          "text": "两人同为 SNH48 四期生，早期共同在 Team X 活动。"
+        },
+        {
+          "tag": "昵称组合",
+          "text": "“水”与“灰”分别对应两人的粉丝昵称，不是官方队名或组合名。"
+        },
+        {
+          "tag": "文化记忆",
+          "text": "这一称谓常见于对 Team X 早期公演的回顾。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "豆瓣：水灰称谓与早期舞台讨论",
+          "url": "https://m.douban.com/group/topic/336281620/"
+        },
+        {
+          "title": "豆瓣：SNH48 Team X 四期生讨论",
+          "url": "https://m.douban.com/group/topic/482829326/"
+        }
+      ],
+      "hot_query": "水灰",
+      "live_query": "水灰CP"
+    },
+    {
+      "id": "shanyuan",
+      "name": "杉源",
+      "aliases": [],
+      "category": "fan",
+      "badge": "五期生",
+      "tone": "rose",
+      "members": [
+        {
+          "name": "姜杉",
+          "roster": "official",
+          "portrait": "official_10119.jpg",
+          "meta": "SNH48 五期生 · 荣誉毕业生",
+          "sid": "10119"
+        },
+        {
+          "name": "费沁源",
+          "roster": "official",
+          "portrait": "official_10114.jpg",
+          "meta": "SNH48 五期生 · 暂休",
+          "sid": "10114"
+        }
+      ],
+      "summary": "姜杉与费沁源同为 SNH48 五期生。粉丝从二人名字中各取“杉”“源”，以谐音方式称作“杉源”，是五期生群像中辨识度较高的搭档合称。",
+      "highlights": [
+        {
+          "tag": "同期",
+          "text": "两人均于 2015 年作为 SNH48 五期生开启偶像生涯。"
+        },
+        {
+          "tag": "名称来源",
+          "text": "“杉源”来自名字用字的抽取与谐音，属于粉丝文化。"
+        },
+        {
+          "tag": "适用场景",
+          "text": "常用于早期公演、舞台剪辑与五期生回顾。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        },
+        {
+          "title": "知乎：塞纳河十周年十大 CP 讨论",
+          "url": "https://www.zhihu.com/question/552210877"
+        }
+      ],
+      "hot_query": "杉源",
+      "live_query": "杉源"
+    },
+    {
+      "id": "baizhu",
+      "name": "白猪",
+      "aliases": [
+        "柏朱",
+        "白白的猪",
+        "柏里挑怡"
+      ],
+      "category": "official",
+      "badge": "第三季四强",
+      "tone": "rose",
+      "members": [
+        {
+          "name": "柏欣妤",
+          "roster": "official",
+          "portrait": "official_10234.jpg",
+          "meta": "CKG48 一期生 · 在团",
+          "sid": "10234"
+        },
+        {
+          "name": "朱怡欣",
+          "roster": "official",
+          "portrait": "official_30071.jpg",
+          "meta": "GNZ48 二期生 · 在团",
+          "sid": "30071"
+        }
+      ],
+      "summary": "柏欣妤与朱怡欣被粉丝称为“白猪”“柏朱”，在官方报道中也以“白白的猪”出现。两人参加《最佳拍档》第三季，跻身整季总计分前四，并在舞台上演绎了《High Light》与《降落伞》。",
+      "highlights": [
+        {
+          "tag": "官方舞台",
+          "text": "《最佳拍档》第三季，“白白的猪”以《High Light》和《降落伞》展示双人舞台。"
+        },
+        {
+          "tag": "赛事成绩",
+          "text": "官方报道确认“白白的猪”位列当季总计分前四。"
+        },
+        {
+          "tag": "多种称呼",
+          "text": "“白猪”“柏朱”“白白的猪”“柏里挑怡”都可在本页搜索到。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "官方：最佳拍档第三季落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202310/6250.html"
+        },
+        {
+          "title": "豆瓣：柏欣妤与朱怡欣舞台讨论",
+          "url": "https://www.douban.com/group/topic/297039102/"
+        },
+        {
+          "title": "豆瓣：白猪／柏朱粉丝讨论",
+          "url": "https://www.douban.com/group/topic/501639741/"
+        }
+      ],
+      "hot_query": "柏欣妤",
+      "live_query": "柏欣妤朱怡欣"
+    },
+    {
+      "id": "lebai",
+      "name": "乐白",
+      "aliases": [],
+      "category": "fan",
+      "badge": "舞台默契",
+      "tone": "ocean",
+      "members": [
+        {
+          "name": "韩家乐",
+          "roster": "official",
+          "portrait": "official_10265.jpg",
+          "meta": "SHY48 一期生 · 荣誉毕业生",
+          "sid": "10265"
+        },
+        {
+          "name": "柏欣妤",
+          "roster": "official",
+          "portrait": "official_10234.jpg",
+          "meta": "CKG48 一期生 · 在团",
+          "sid": "10234"
+        }
+      ],
+      "summary": "韩家乐与柏欣妤被粉丝并称“乐白”，取自名字中的“乐”与“柏”的谐音。这个称谓流行于粉丝社区对双人舞台、互动剪辑的讨论，更接近观众文化标签，而非现实关系声明。",
+      "highlights": [
+        {
+          "tag": "不同的出发地",
+          "text": "韩家乐出身 SHY48 一期生，柏欣妤出身 CKG48 一期生，后来都在 SNH48 GROUP 的舞台上被观众熟悉。"
+        },
+        {
+          "tag": "粉丝文化",
+          "text": "“乐白”主要出现在粉丝向舞台剪辑与讨论中，没有被官方用作固定双人组合名。"
+        },
+        {
+          "tag": "资料边界",
+          "text": "请将舞台默契与成员私人关系、个人立场区分开来。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "豆瓣：韩家乐、柏欣妤搭档讨论",
+          "url": "https://www.douban.com/group/topic/304319747/"
+        },
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        }
+      ],
+      "hot_query": "乐白",
+      "live_query": "乐白CP"
+    },
+    {
+      "id": "naitang",
+      "name": "奶糖",
+      "aliases": [],
+      "category": "fan",
+      "badge": "GNZ48",
+      "tone": "amber",
+      "members": [
+        {
+          "name": "洪静雯",
+          "roster": "official",
+          "portrait": "official_30023.jpg",
+          "meta": "SNH48 六期生 · GNZ48 暂休",
+          "sid": "30023"
+        },
+        {
+          "name": "唐莉佳",
+          "roster": "official",
+          "portrait": "official_30028.jpg",
+          "meta": "SNH48 六期生 · 荣誉毕业生",
+          "sid": "30028"
+        }
+      ],
+      "summary": "洪静雯与唐莉佳被粉丝称作“奶糖”，是 GNZ48 剧场语境里流传的搭档称谓。名字来自粉丝对两人昵称与相处风格的联想，常见于舞台片段和二次创作。",
+      "highlights": [
+        {
+          "tag": "团体语境",
+          "text": "两人都与 GNZ48 的剧场公演历程有关，唐莉佳曾是 Team NIII 的核心成员之一。"
+        },
+        {
+          "tag": "名称来源",
+          "text": "“奶糖”属于粉丝的联想式称呼，并不是官方组合名。"
+        },
+        {
+          "tag": "资料边界",
+          "text": "不以粉丝昵称推断成员私下的关系状态。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        },
+        {
+          "title": "知乎：塞纳河十周年十大 CP 讨论",
+          "url": "https://www.zhihu.com/question/552210877"
+        }
+      ],
+      "hot_query": "洪静雯",
+      "live_query": "洪静雯唐莉佳"
+    },
+    {
+      "id": "aizhu",
+      "name": "艾朱",
+      "aliases": [],
+      "category": "fan",
+      "badge": "GNZ48",
+      "tone": "violet",
+      "members": [
+        {
+          "name": "曾艾佳",
+          "roster": "official",
+          "portrait": "official_30014.jpg",
+          "meta": "SNH48 五期生 · 荣誉毕业生",
+          "sid": "30014"
+        },
+        {
+          "name": "朱怡欣",
+          "roster": "official",
+          "portrait": "official_30071.jpg",
+          "meta": "GNZ48 二期生 · 在团",
+          "sid": "30071"
+        }
+      ],
+      "summary": "曾艾佳与朱怡欣合称“艾朱”，取自两人名字中的用字。这个称谓伴随 GNZ48 早期成员群像、舞台讨论和粉丝二创流传，是社区长期使用的拼接式昵称。",
+      "highlights": [
+        {
+          "tag": "名称",
+          "text": "“艾朱”直接来自曾艾佳的“艾”和朱怡欣的“朱”。"
+        },
+        {
+          "tag": "团体语境",
+          "text": "两人的偶像经历都与 GNZ48 的发展阶段相关。"
+        },
+        {
+          "tag": "资料边界",
+          "text": "粉丝二创带有主观色彩，不代表成员本人对关系的定义。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "知乎专栏：SNH48 GROUP 搭档记录整理",
+          "url": "https://zhuanlan.zhihu.com/p/2045968368151353207"
+        },
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        }
+      ],
+      "hot_query": "艾朱",
+      "live_query": "艾朱CP"
+    },
+    {
+      "id": "naibao",
+      "name": "奶包",
+      "aliases": [
+        "穿越自由"
+      ],
+      "category": "official",
+      "badge": "第二季季军",
+      "tone": "ocean",
+      "members": [
+        {
+          "name": "刘姝贤",
+          "roster": "official",
+          "portrait": "official_10236.jpg",
+          "meta": "SNH48 六期生 · 荣誉毕业生",
+          "sid": "10236"
+        },
+        {
+          "name": "胡晓慧",
+          "roster": "official",
+          "portrait": "official_10118.jpg",
+          "meta": "SNH48 五期生 · Team NII 在团",
+          "sid": "10118"
+        }
+      ],
+      "summary": "刘姝贤与胡晓慧在粉丝语境中常被合称“奶包”；两人以官方拍档名“穿越自由”参加《最佳拍档》第二季，获得季军。随后又在第九届年度金曲大赏合作《叹云兮》。",
+      "highlights": [
+        {
+          "tag": "官方赛果",
+          "text": "《最佳拍档》第二季，韩家乐、蒋舒婷组合获亚军，“穿越自由”刘姝贤、胡晓慧获季军。"
+        },
+        {
+          "tag": "金曲舞台",
+          "text": "第九届年度金曲大赏，两人联合演绎《叹云兮》。"
+        },
+        {
+          "tag": "搜索提示",
+          "text": "搜索官方拍档名“穿越自由”也能定位到这一对。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "官方：最佳拍档第二季落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202210/6067.html"
+        },
+        {
+          "title": "官方：第九届年度金曲大赏落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202302/6115.html"
+        }
+      ],
+      "hot_query": "刘姝贤",
+      "live_query": "刘姝贤胡晓慧"
+    },
+    {
+      "id": "shuixuan",
+      "name": "水璇",
+      "aliases": [],
+      "category": "official",
+      "badge": "第一季拍档",
+      "tone": "rose",
+      "members": [
+        {
+          "name": "段艺璇",
+          "roster": "official",
+          "portrait": "official_10113.jpg",
+          "meta": "SNH48 五期生 · 荣誉毕业生",
+          "sid": "10113"
+        },
+        {
+          "name": "杨冰怡",
+          "roster": "official",
+          "portrait": "official_10093.jpg",
+          "meta": "SNH48 四期生 · Team X 在团",
+          "sid": "10093"
+        }
+      ],
+      "summary": "段艺璇与杨冰怡曾参加 SNH48 GROUP《最佳拍档》第一季，留下了官方赛程中的双人舞台记录。粉丝常用“水璇”称呼这对搭档，名称是社区简称而非赛事报名名。",
+      "highlights": [
+        {
+          "tag": "官方企划",
+          "text": "第一季《最佳拍档》官方专题的搭档名单中可见段艺璇与杨冰怡。"
+        },
+        {
+          "tag": "各自舞台",
+          "text": "段艺璇与 Team SII、杨冰怡与 Team X 的成长轨迹，是粉丝理解这一搭档的背景。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "官方专题：第一季《最佳拍档》",
+          "url": "https://www.snh48.com/event/s296/"
+        },
+        {
+          "title": "官方：《准备好了就出发》EP08",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202109/5880.html"
+        }
+      ],
+      "hot_query": "水璇",
+      "live_query": "水璇CP"
+    },
+    {
+      "id": "shiqinghuayi",
+      "name": "诗情画奕",
+      "aliases": [
+        "小囡囡"
+      ],
+      "category": "official",
+      "badge": "第三季冠军",
+      "tone": "rose",
+      "members": [
+        {
+          "name": "周诗雨",
+          "roster": "official",
+          "portrait": "official_10196.jpg",
+          "meta": "SNH48 九期生 · 暂休",
+          "sid": "10196"
+        },
+        {
+          "name": "王奕",
+          "roster": "official",
+          "portrait": "official_10181.jpg",
+          "meta": "SNH48 八期生 · 暂休",
+          "sid": "10181"
+        }
+      ],
+      "summary": "周诗雨与王奕在官方报道中同时以“小囡囡”和“诗情画奕”被称呼。两人夺得《最佳拍档》第三季“年度最佳拍档”冠军，并凭《失忆》获得第九届年度金曲大赏年度金曲。",
+      "highlights": [
+        {
+          "tag": "官方冠军",
+          "text": "2023 年《最佳拍档》第三季，“小囡囡”王奕、周诗雨问鼎年度最佳拍档。"
+        },
+        {
+          "tag": "年度金曲",
+          "text": "第九届年度金曲大赏，两人共同演绎的《失忆》获得年度金曲荣誉。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "官方：最佳拍档第三季落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202310/6250.html"
+        },
+        {
+          "title": "官方：第九届年度金曲大赏落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202302/6115.html"
+        }
+      ],
+      "hot_query": "诗情画奕",
+      "live_query": "诗情画奕"
+    },
+    {
+      "id": "meitan",
+      "name": "煤炭",
+      "aliases": [],
+      "category": "fan",
+      "badge": "昵称联想",
+      "tone": "amber",
+      "members": [
+        {
+          "name": "苏杉杉",
+          "roster": "history",
+          "portrait": "history_sushanshan.jpg",
+          "meta": "SNH48 六期生 · 往期正式成员"
+        },
+        {
+          "name": "刘力菲",
+          "roster": "official",
+          "portrait": "official_30024.jpg",
+          "meta": "SNH48 六期生 · 荣誉毕业生",
+          "sid": "30024"
+        }
+      ],
+      "summary": "苏杉杉与刘力菲被粉丝称为“煤炭”，是 SNH48 GROUP 跨团讨论中出现的搭档称谓。社区科普常从两人的昵称与早期互动解释名称由来，但昵称本身不是官方定位，更不是对现实关系的认定。",
+      "highlights": [
+        {
+          "tag": "跨团语境",
+          "text": "苏杉杉的履历与 SNH48 相关，刘力菲则长期与 GNZ48 的舞台联系在一起。"
+        },
+        {
+          "tag": "名称由来",
+          "text": "“煤炭”属于粉丝以昵称、互动片段为素材形成的联想式叫法。"
+        },
+        {
+          "tag": "资料提示",
+          "text": "本页仅记录社区公开讨论中的称谓，不断言成员私人关系。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "豆瓣：煤炭称谓的粉丝科普",
+          "url": "https://www.douban.com/group/topic/166166844/"
+        },
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        }
+      ],
+      "hot_query": "煤炭",
+      "live_query": "煤炭CP"
+    },
+    {
+      "id": "tile",
+      "name": "蹄乐",
+      "aliases": [
+        "乐舒我了",
+        "两只牛"
+      ],
+      "category": "official",
+      "badge": "第二季亚军",
+      "tone": "amber",
+      "members": [
+        {
+          "name": "蒋舒婷",
+          "roster": "official",
+          "portrait": "official_10120.jpg",
+          "meta": "SNH48 五期生 · 在团",
+          "sid": "10120"
+        },
+        {
+          "name": "韩家乐",
+          "roster": "official",
+          "portrait": "official_10265.jpg",
+          "meta": "SHY48 一期生 · 荣誉毕业生",
+          "sid": "10265"
+        }
+      ],
+      "summary": "蒋舒婷与韩家乐是少有的连续两季在官方《最佳拍档》取得前三名的搭档：第二季以“乐舒我了”获亚军，第三季以“两只牛”获季军。粉丝习惯用更简短的“蹄乐”称呼她们。",
+      "highlights": [
+        {
+          "tag": "第二季",
+          "text": "“乐舒我了”韩家乐、蒋舒婷获得亚军，官方报道还记录了她们演绎的《浮华谣》。"
+        },
+        {
+          "tag": "第三季",
+          "text": "“两只牛”蒋舒婷、韩家乐再次搭档，获得季军。"
+        },
+        {
+          "tag": "搜索提示",
+          "text": "官方名“乐舒我了”“两只牛”和粉丝名“蹄乐”均可搜索。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "官方：最佳拍档第二季落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202210/6067.html"
+        },
+        {
+          "title": "官方：最佳拍档第三季落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202310/6250.html"
+        }
+      ],
+      "hot_query": "蹄乐",
+      "live_query": "蹄乐CP"
+    },
+    {
+      "id": "fengtianchengyun",
+      "name": "奉天承芸",
+      "aliases": [
+        "爷永爷芸永芸"
+      ],
+      "category": "official",
+      "badge": "第一季冠军",
+      "tone": "amber",
+      "members": [
+        {
+          "name": "蒋芸",
+          "roster": "official",
+          "portrait": "official_10004.jpg",
+          "meta": "SNH48 二期生 · 荣誉毕业生",
+          "sid": "10004"
+        },
+        {
+          "name": "王晓佳",
+          "roster": "official",
+          "portrait": "official_10091.jpg",
+          "meta": "SNH48 四期生 · 荣誉毕业生",
+          "sid": "10091"
+        }
+      ],
+      "summary": "蒋芸与王晓佳以“爷永爷芸永芸”之名参加《最佳拍档》第一季并夺得冠军，随后推出冠军综艺《准备好了就出发》。粉丝将两人的名字组合为更易传播的“奉天承芸”。",
+      "highlights": [
+        {
+          "tag": "官方冠军",
+          "text": "“爷永爷芸永芸”是《最佳拍档》第一季冠军组合。"
+        },
+        {
+          "tag": "冠军综艺",
+          "text": "官方报道记载，两人在《准备好了就出发》中完成了五天四晚的旅行录制。"
+        },
+        {
+          "tag": "搜索提示",
+          "text": "搜索官方组合名“爷永爷芸永芸”也可找到相关内容。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "官方：《准备好了就出发》EP08",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202109/5880.html"
+        },
+        {
+          "title": "官方专题：第一季《最佳拍档》",
+          "url": "https://www.snh48.com/event/s296/"
+        }
+      ],
+      "hot_query": "奉天承芸",
+      "live_query": "奉天承芸"
+    },
+    {
+      "id": "qingyinongnong",
+      "name": "晴意农农",
+      "aliases": [],
+      "category": "fan",
+      "badge": "名字联想",
+      "tone": "ocean",
+      "members": [
+        {
+          "name": "林舒晴",
+          "roster": "official",
+          "portrait": "official_70132.jpg",
+          "meta": "CKG48 一期生 · 在团",
+          "sid": "70132"
+        },
+        {
+          "name": "农燕萍",
+          "roster": "official",
+          "portrait": "official_30043.jpg",
+          "meta": "GNZ48 一期生 · 荣誉毕业生",
+          "sid": "30043"
+        }
+      ],
+      "summary": "林舒晴与农燕萍被粉丝称为“晴意农农”，叠字式的叫法分别取自两人名字中的“晴”与“农”，又让人联想到“情意浓浓”。这一称谓主要流传在粉丝社区的舞台讨论与二创中。",
+      "highlights": [
+        {
+          "tag": "名称",
+          "text": "“晴”来自林舒晴，“农”来自农燕萍，叠字让称呼更亲昵。"
+        },
+        {
+          "tag": "不同团体",
+          "text": "林舒晴出身 CKG48，农燕萍出身 GNZ48，两人的经历带有跨团交流的背景。"
+        },
+        {
+          "tag": "资料边界",
+          "text": "称谓的可爱谐音属于粉丝语言创意，不表示官方立场。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "知乎：SNH48 Group 有哪些 CP？",
+          "url": "https://www.zhihu.com/question/393125239/answer/1208487893"
+        },
+        {
+          "title": "知乎：塞纳河十周年十大 CP 讨论",
+          "url": "https://www.zhihu.com/question/552210877"
+        }
+      ],
+      "hot_query": "晴意农农",
+      "live_query": "晴意农农"
+    },
+    {
+      "id": "xinyuanbianlitie",
+      "name": "昕源便利贴",
+      "aliases": [],
+      "category": "official",
+      "badge": "第三季拍档",
+      "tone": "amber",
+      "members": [
+        {
+          "name": "费沁源",
+          "roster": "official",
+          "portrait": "official_10114.jpg",
+          "meta": "SNH48 五期生 · 暂休",
+          "sid": "10114"
+        },
+        {
+          "name": "宋昕冉",
+          "roster": "official",
+          "portrait": "official_10087.jpg",
+          "meta": "SNH48 四期生 · Team HII 在团",
+          "sid": "10087"
+        }
+      ],
+      "summary": "费沁源与宋昕冉在《最佳拍档》第三季以“昕源便利贴”为拍档名参加赛事。官方专题的名单留下了这一组合记录；名称把两个人的“昕”“源”与“便利贴”结合，轻巧而好记。",
+      "highlights": [
+        {
+          "tag": "官方企划",
+          "text": "第三季官方专题名单中可见“昕源便利贴”组合。"
+        },
+        {
+          "tag": "名字巧思",
+          "text": "拍档名将双方的“昕”“源”嵌入日常物件“便利贴”，带有少女感。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "官方专题：第三季《最佳拍档》",
+          "url": "https://event.ckg48.com/s322/"
+        },
+        {
+          "title": "官方：第九届年度金曲大赏落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202302/6115.html"
+        }
+      ],
+      "hot_query": "昕源便利贴",
+      "live_query": "昕源便利贴"
+    },
+    {
+      "id": "xinyang",
+      "name": "昕羊",
+      "aliases": [
+        "昕里羊羊"
+      ],
+      "category": "official",
+      "badge": "第二季冠军",
+      "tone": "ocean",
+      "members": [
+        {
+          "name": "张昕",
+          "roster": "official",
+          "portrait": "official_10075.jpg",
+          "meta": "SNH48 三期生 · 荣誉毕业生",
+          "sid": "10075"
+        },
+        {
+          "name": "许杨玉琢",
+          "roster": "official",
+          "portrait": "official_10070.jpg",
+          "meta": "SNH48 三期生 · 荣誉毕业生",
+          "sid": "10070"
+        }
+      ],
+      "summary": "张昕与许杨玉琢的官方拍档名是“昕里羊羊”，粉丝常简称为“昕羊”。两人在《最佳拍档》第二季问鼎冠军，并在第九届年度金曲大赏合作了《那好吧》。",
+      "highlights": [
+        {
+          "tag": "官方冠军",
+          "text": "“昕里羊羊”张昕、许杨玉琢夺得《最佳拍档》第二季冠军。"
+        },
+        {
+          "tag": "金曲舞台",
+          "text": "第九届年度金曲大赏曜阳组，两人共同演绎《那好吧》。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "官方：最佳拍档第二季落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202210/6067.html"
+        },
+        {
+          "title": "官方：第九届年度金曲大赏落幕",
+          "url": "https://www.snh48.com/html/snh/allnews/zixun/202302/6115.html"
+        }
+      ],
+      "hot_query": "张昕",
+      "live_query": "张昕许杨玉琢"
+    },
+    {
+      "id": "zhangrunlujing",
+      "name": "张润卢静",
+      "aliases": [
+        "推一推新的门",
+        "张润 × 卢静",
+        "润静"
+      ],
+      "category": "official",
+      "badge": "第四季冠军",
+      "tone": "violet",
+      "members": [
+        {
+          "name": "张润",
+          "roster": "official",
+          "portrait": "official_30100.jpg",
+          "meta": "GNZ48 六期生 · 暂休",
+          "sid": "30100"
+        },
+        {
+          "name": "卢静",
+          "roster": "official",
+          "portrait": "official_30026.jpg",
+          "meta": "SNH48 六期生 · 荣誉毕业生",
+          "sid": "30026"
+        }
+      ],
+      "summary": "张润与卢静是《最佳拍档》第四季冠军组合，当年官方赛后报道特别提到两人在 2024 年度青春盛典合体演绎《My Boy》。这一条目使用成员姓名作为标题，也收录官方拍档名“推一推新的门”作为别名。",
+      "highlights": [
+        {
+          "tag": "官方冠军",
+          "text": "2024 年官方青春盛典报道明确称张润、卢静为《最佳拍档》第四季冠军组合。"
+        },
+        {
+          "tag": "盛典舞台",
+          "text": "两人在 2024 SNH48 GROUP 年度青春盛典演绎《My Boy》。"
+        }
+      ],
+      "sources": [
+        {
+          "title": "官方：2024 年度青春盛典落幕",
+          "url": "https://www.snh48.com/html/gnz/allnews/zixun/202408/6345.html"
+        },
+        {
+          "title": "官方专题：第四季《最佳拍档》",
+          "url": "https://event.ckg48.com/s336/"
+        }
+      ],
+      "hot_query": "张润卢静",
+      "live_query": "张润卢静cp"
+    }
+  ]
+}

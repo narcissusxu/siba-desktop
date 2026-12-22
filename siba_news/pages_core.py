@@ -373,6 +373,9 @@ class HotNewsPage(QWidget):
         self._live_worker = None
         self._live_keyword = ""
         self._pending_live_keyword = ""
+        self._pending_live_request: tuple[str, str, bool] | None = None
+        self._live_lookup_keyword = ""
+        self._live_curated = False
         self._live_note = ""
         root = QVBoxLayout(self)
         root.setContentsMargins(28, 22, 28, 18)
@@ -569,16 +572,20 @@ class HotNewsPage(QWidget):
         self.refresh()
         self._request_live_search(self.search.text().strip())
 
-    def search_member(self, name: str):
+    def search_member(self, name: str, live_query: str = "", curated: bool = False):
         """Open a clean, immediate news lookup for a member's canonical name.
 
         This is the bridge used by the member profile.  A previous source,
         time-range or favourites filter must not hide fresh search results, so
         start from the complete feed, then search locally and live on Bilibili.
+        Curated CP cards may supply a separate contextual live query; the
+        visible/local keyword stays unchanged.
         """
         keyword = re.sub(r"\s+", " ", str(name or "")).strip()
         if not keyword:
             return
+        lookup_keyword = re.sub(r"\s+", " ", str(live_query or "")).strip() or keyword
+        trusted = bool(curated)
         # Setting checked state does not emit clicked, so these filter changes
         # are applied in the single refresh below.
         for key, button in self.platform_buttons.items():
@@ -591,6 +598,8 @@ class HotNewsPage(QWidget):
             self._live_worker is not None
             and self._live_worker.isRunning()
             and self._live_keyword == keyword
+            and self._live_lookup_keyword == lookup_keyword
+            and self._live_curated == trusted
         )
         self.page = 0
         if not running_same:
@@ -598,7 +607,7 @@ class HotNewsPage(QWidget):
         self.search.set_keyword(keyword)
         self.refresh()
         self.scroll.verticalScrollBar().setValue(0)
-        self._request_live_search(keyword)
+        self._request_live_search(keyword, live_query=lookup_keyword, curated=trusted)
 
     # --------------------------------------------------- on-demand live Bilibili search
     def _search_activity(self):
@@ -625,31 +634,40 @@ class HotNewsPage(QWidget):
         if activity is not None:
             activity.stop("search")
 
-    def _request_live_search(self, keyword: str):
+    def _request_live_search(self, keyword: str, live_query: str = "", curated: bool = False):
         """After a search pause, ask Bilibili directly for recent videos.
 
         Runs asynchronously and only adds genuinely new public results. The
         existing local matches stay visible while the network request is in flight.
         """
         keyword = (keyword or "").strip()
+        lookup_keyword = (live_query or "").strip() or keyword
+        trusted = bool(curated)
         if len(keyword) < 2 or len(keyword) > 40:
             # Clearing/shortening the query makes any older in-flight response stale.
-            self._pending_live_keyword = ""
+            self._pending_live_request = None
             self._stop_search_activity()
             return
         if self._live_worker is not None and self._live_worker.isRunning():
-            self._pending_live_keyword = "" if keyword == self._live_keyword else keyword
-            if keyword != self._live_keyword:
+            same_request = (
+                keyword == self._live_keyword
+                and lookup_keyword == self._live_lookup_keyword
+                and trusted == self._live_curated
+            )
+            self._pending_live_request = None if same_request else (keyword, lookup_keyword, trusted)
+            if not same_request:
                 self._live_note = f"正在向 B 站实时检索「{keyword}」的最新视频…"
                 self.seed_label.setText(self._live_note)
                 self._update_search_activity(f"正在完成上一关键词，随后检索「{keyword}」…")
             return
-        self._start_live_search(keyword)
+        self._start_live_search(keyword, lookup_keyword, trusted)
 
-    def _start_live_search(self, keyword: str):
-        self._pending_live_keyword = ""
+    def _start_live_search(self, keyword: str, live_query: str = "", curated: bool = False):
+        self._pending_live_request = None
         self._live_keyword = keyword
-        worker = LiveSearchWorker(self.db, keyword, self)
+        self._live_lookup_keyword = (live_query or "").strip() or keyword
+        self._live_curated = bool(curated)
+        worker = LiveSearchWorker(self.db, keyword, self, live_query=self._live_lookup_keyword, curated=self._live_curated)
         self._live_worker = worker
         worker.done.connect(self._on_live_search_done)
         self._live_note = f"正在向 B 站实时检索「{keyword}」的最新视频…"
@@ -664,23 +682,36 @@ class HotNewsPage(QWidget):
         if worker is not None:
             worker.wait(1500)
             worker.deleteLater()
-        pending = self._pending_live_keyword
-        if pending and pending != self._live_keyword:
-            self._start_live_search(pending)
+        pending = self._pending_live_request
+        current_request = (self._live_keyword, self._live_lookup_keyword, self._live_curated)
+        if pending and pending != current_request:
+            self._start_live_search(*pending)
             return
-        self._pending_live_keyword = ""
+        self._pending_live_request = None
         keyword = str(result.get("keyword") or "")
         if self.search.text().strip() != keyword:
             self._stop_search_activity()
             return
         if result.get("ok"):
             added, fetched = int(result.get("added") or 0), int(result.get("fetched") or 0)
+            duplicates = int(result.get("duplicates") or 0)
+            irrelevant = int(result.get("irrelevant") or 0)
+            filtered = int(result.get("filtered") or 0)
             if added > 0:
                 note = f"B站实时检索已补充 {added} 条最新视频"
             elif fetched > 0:
-                note = f"B站实时检索返回 {fetched} 条，均已在本地收录"
+                if duplicates == fetched:
+                    note = f"B站实时检索返回 {fetched} 条，均已在本地收录"
+                elif irrelevant == fetched:
+                    note = f"B站实时检索返回 {fetched} 条，标题或UP主未包含完整关键词，未纳入本次检索"
+                elif irrelevant > 0:
+                    note = f"B站实时检索返回 {fetched} 条，其中 {irrelevant} 条未通过关键词匹配，未新增可展示视频"
+                elif filtered > 0:
+                    note = f"B站实时检索返回 {fetched} 条，其中 {filtered} 条被本地过滤规则忽略，未新增可展示视频"
+                else:
+                    note = f"B站实时检索返回 {fetched} 条，未新增可展示视频（可能已收录或未通过本地过滤）"
             else:
-                note = "B站实时检索未找到匹配视频"
+                note = "B站实时检索暂未找到匹配视频，可稍后重试"
         else:
             note = "B站实时检索暂不可用，当前显示本地已收录内容"
         self._live_note = note + " · 点击「同步最新热点」可更新全站资讯"
@@ -693,7 +724,7 @@ class HotNewsPage(QWidget):
         """Stop an in-flight live search cleanly before the window is destroyed."""
         self._stop_search_activity()
         worker = self._live_worker
-        self._pending_live_keyword = ""
+        self._pending_live_request = None
         if worker is not None:
             worker.cancel()
             worker.wait(30000)

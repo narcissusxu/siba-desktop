@@ -26,6 +26,7 @@ from .image_cache import AvatarWidget
 from .loading import ActivityIndicator, LoadingOverlay
 from .member_utils import normalize_weibo_uid, weibo_profile_url
 from .pages_core import HomePage, HotNewsPage, MembersPage
+from .pages_cp import CpTracePage
 from .pages_history import HistoryMembersPage
 from .pages_more import AIPage, GalleryPage
 from .pages_settings import SettingsPage
@@ -390,6 +391,7 @@ class MainWindow(QMainWindow):
         ("hot", "热点聚合", "flame"),
         ("members", "成员百科", "users"),
         ("history", "历史成员", "history"),
+        ("cp", "CP 追溯", "heart"),
         ("gallery", "热点图集", "image"),
         ("ai", "AI 创作台", "sparkles"),
         ("settings", "设置", "settings"),
@@ -509,6 +511,11 @@ class MainWindow(QMainWindow):
             page = MembersPage(self)
         elif key == "history":
             page = HistoryMembersPage(self)
+        elif key == "cp":
+            page = CpTracePage(self)
+            page.hotSearchRequested.connect(self.open_hot_search)  # type: ignore[attr-defined]
+            page.galleryRequested.connect(self.open_cp_gallery)  # type: ignore[attr-defined]
+            page.sourceRequested.connect(self._open_external_url)  # type: ignore[attr-defined]
         elif key == "gallery":
             page = GalleryPage(self)
         elif key == "ai":
@@ -552,7 +559,7 @@ class MainWindow(QMainWindow):
             self._add_nav(side, lay, key, c)
         lay.addSpacing(14)
         add_section("探索与收藏")
-        for key in ("members", "history", "gallery"):
+        for key in ("members", "history", "cp", "gallery"):
             self._add_nav(side, lay, key, c)
         lay.addSpacing(14)
         add_section("智能创作")
@@ -753,6 +760,7 @@ class MainWindow(QMainWindow):
             "hot": ("正在打开「热点聚合」", "正在筛选最新资讯与热度排行…"),
             "members": ("正在打开「成员百科」", "正在载入成员档案与履历…"),
             "history": ("正在打开「历史成员」", "正在翻阅往期档案与公开史料…"),
+            "cp": ("正在打开「CP 追溯」", "正在展开关系档案、公开线索与来源…"),
             "gallery": ("正在打开「热点图集」", "正在整理图集与缩略图…"),
             "ai": ("正在打开「AI 创作台」", "正在准备创作工作台与历史稿件…"),
             "settings": ("正在打开「设置」", "正在读取你的外观与偏好设置…"),
@@ -840,12 +848,18 @@ class MainWindow(QMainWindow):
                 elif name == "hot":
                     member_query = arg.get("search") if isinstance(arg, dict) else ""
                     if member_query:
-                        page.search_member(str(member_query))
+                        page.search_member(
+                            str(member_query),
+                            live_query=str(arg.get("live_query") or ""),
+                            curated=bool(arg.get("curated")),
+                        )
                     else:
                         page.refresh(reset_page=False)
                 elif name == "members":
                     page.refresh()  # type: ignore[attr-defined]
                 elif name == "history":
+                    page.refresh()  # type: ignore[attr-defined]
+                elif name == "cp":
                     page.refresh()  # type: ignore[attr-defined]
                 elif name == "gallery":
                     page.refresh(reset_page=False)  # type: ignore[attr-defined]
@@ -859,15 +873,20 @@ class MainWindow(QMainWindow):
                 page.begin_pick_mode()
         self._update_nav()
 
-    def open_hot_search(self, keyword: str):
-        """Jump to the hot feed and start a fresh lookup for this keyword."""
+    def open_hot_search(self, keyword: str, live_query: str = "", curated: bool = False):
+        """Jump to the hot feed and start a fresh lookup for this keyword.
+
+        Curated CP cards can supply a contextual public-index phrase and mark
+        the lookup as curated; ordinary member/history lookups keep strict
+        title-or-uploader matching on the visible keyword.
+        """
         keyword = re.sub(r"\s+", " ", str(keyword or "")).strip()
         if not keyword:
             return
         # The hot page consumes the query during _show_page_now, behind the page
         # loading veil when motion is enabled, so the reveal already shows the
         # member's name in the search box and the live-search HUD is running.
-        self.show_page("hot", arg={"search": keyword})
+        self.show_page("hot", arg={"search": keyword, "live_query": str(live_query or ""), "curated": bool(curated)})
 
     def _log_exception(self, where: str):
         import traceback
@@ -1123,6 +1142,28 @@ class MainWindow(QMainWindow):
                 self.toast("打开历史成员图集失败，请稍后重试", "error")
                 return
         self.show_page("gallery")
+
+    def open_cp_gallery(self, name: str):
+        """Search already-collected public photos for a person shown in CP records."""
+        keyword = re.sub(r"\s+", " ", str(name or "")).strip()
+        if not keyword:
+            return
+        page = self.pages.get("gallery")
+        if page is not None and hasattr(page, "open_cp_member"):
+            try:
+                if not page.open_cp_member(keyword):  # type: ignore[attr-defined]
+                    return
+            except Exception:
+                self._log_exception("open gallery for CP member")
+                self.toast("打开相关成员图集失败，请稍后重试", "error")
+                return
+        self.show_page("gallery")
+
+    def _open_external_url(self, url: str):
+        if not url:
+            return
+        if not QDesktopServices.openUrl(QUrl(url)):
+            self.toast("无法打开默认浏览器，请检查系统默认应用设置", "warning")
 
     def _edit_member_by_id(self, member_id: int, _name: str = ""):
         member = self.db.get_member(int(member_id))

@@ -273,18 +273,33 @@ class BilibiliClient:
             return []
         with self._lock:
             last_err = None
-            for attempt in range(2):
+            # A success envelope with an empty result list can be a transient
+            # search-session artifact rather than a genuine zero-hit query.
+            # This is observable on short, curated CP phrases: the same public
+            # query succeeds immediately with a fresh anonymous visitor
+            # session.  Retry empty envelopes only, discarding that anonymous
+            # session between attempts; never invent results or bypass any
+            # access control.  Errors still follow the signing-key retry rule.
+            max_attempts = 3
+            for attempt in range(max_attempts):
                 try:
                     self._ensure_session()
                     data = self._query(keyword, 1, max(1, min(50, int(page_size))), timeout)
-                    return parse_bilibili_search(data, keyword)
+                    items = parse_bilibili_search(data, keyword)
+                    if items or attempt == max_attempts - 1:
+                        return items
+                    self._opener = None
+                    self._mixin_key = ""
+                    self._key_time = 0.0
+                    time.sleep(0.35 * (attempt + 1))
                 except CollectError as e:
                     last_err = e
                     # A rotated signing key or expired anonymous cookie is worth
-                    # exactly one clean-session retry; network errors are not.
+                    # one clean-session retry; network errors are not.
                     if attempt == 0 and ("签名" in str(e) or "暂不可用" in str(e)):
                         self._opener = None
                         self._mixin_key = ""
+                        self._key_time = 0.0
                         continue
                     break
             raise last_err or CollectError("B站搜索暂不可用")
