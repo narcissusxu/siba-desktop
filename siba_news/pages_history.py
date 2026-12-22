@@ -340,6 +340,34 @@ class HistoryMembersPage(QWidget):
         hl.setSpacing(11)
 
         hl.addWidget(self._build_hero(record))
+        # One-click research shortcuts, available even when an old record has
+        # few surviving fields. Hot search queries by verified name; the
+        # gallery clears stale filters and searches public photos by name.
+        actions = QHBoxLayout()
+        actions.setSpacing(8)
+        member_name = str(record.get("name") or "").strip()
+        self.hot_search_btn = QPushButton("前往热点聚合检索")
+        self.hot_search_btn.setObjectName("SecondaryButton")
+        self.hot_search_btn.setProperty("historyAction", "hot")
+        self.hot_search_btn.setIcon(icons.icon("search", self.c["accentText"], 14))
+        self.hot_search_btn.setCursor(Qt.PointingHandCursor)
+        self.hot_search_btn.setToolTip(f"跳转到热点聚合，以「{member_name}」为关键词检索相关资讯")
+        self.hot_search_btn.clicked.connect(
+            lambda checked=False, keyword=member_name: self._search_hot_for_member(keyword)
+        )
+        actions.addWidget(self.hot_search_btn)
+        self.gallery_btn = QPushButton("前往热点图集")
+        self.gallery_btn.setObjectName("SecondaryButton")
+        self.gallery_btn.setProperty("historyAction", "gallery")
+        self.gallery_btn.setIcon(icons.icon("image", self.c["accentText"], 14))
+        self.gallery_btn.setCursor(Qt.PointingHandCursor)
+        self.gallery_btn.setToolTip(f"跳转到热点图集，按「{member_name}」检索已收录的公开图片")
+        self.gallery_btn.clicked.connect(
+            lambda checked=False, name=member_name: self._open_gallery_for_member(name)
+        )
+        actions.addWidget(self.gallery_btn)
+        actions.addStretch(1)
+        hl.addLayout(actions)
         hl.addLayout(self._section_title("基础档案", "公开资料整理 · 未收录标「信息暂缺」"))
         hl.addLayout(self._build_facts(record))
         hl.addLayout(self._section_title("人物简介", "经核验的公开来源原文摘录"))
@@ -358,6 +386,16 @@ class HistoryMembersPage(QWidget):
         scroll.setWidget(host)
         self.detail_layout.addWidget(scroll)
         scroll.verticalScrollBar().setValue(0)
+
+    def _search_hot_for_member(self, name: str):
+        keyword = " ".join(str(name or "").split())
+        if keyword:
+            self.shell.open_hot_search(keyword)
+
+    def _open_gallery_for_member(self, name: str):
+        keyword = " ".join(str(name or "").split())
+        if keyword:
+            self.shell.open_history_gallery(keyword)
 
     def _section_title(self, title: str, hint: str = "") -> QHBoxLayout:
         row = QHBoxLayout()

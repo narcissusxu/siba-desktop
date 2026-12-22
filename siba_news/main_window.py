@@ -1108,6 +1108,22 @@ class MainWindow(QMainWindow):
                 return
         self.show_page("gallery")
 
+    def open_history_gallery(self, name: str):
+        """Jump to the gallery with a fresh name-based lookup for an archived member."""
+        keyword = re.sub(r"\s+", " ", str(name or "")).strip()
+        if not keyword:
+            return
+        page = self.pages.get("gallery")
+        if page is not None and hasattr(page, "open_history_member"):
+            try:
+                if not page.open_history_member(keyword):  # type: ignore[attr-defined]
+                    return
+            except Exception:
+                self._log_exception("open gallery for historical member")
+                self.toast("打开历史成员图集失败，请稍后重试", "error")
+                return
+        self.show_page("gallery")
+
     def _edit_member_by_id(self, member_id: int, _name: str = ""):
         member = self.db.get_member(int(member_id))
         if not member:
