@@ -26,6 +26,7 @@ from .image_cache import AvatarWidget
 from .loading import ActivityIndicator, LoadingOverlay
 from .member_utils import normalize_weibo_uid, weibo_profile_url
 from .pages_core import HomePage, HotNewsPage, MembersPage
+from .pages_history import HistoryMembersPage
 from .pages_more import AIPage, GalleryPage
 from .pages_settings import SettingsPage
 from .tasks import CollectWorker
@@ -388,6 +389,7 @@ class MainWindow(QMainWindow):
         ("home", "首页概览", "home"),
         ("hot", "热点聚合", "flame"),
         ("members", "成员百科", "users"),
+        ("history", "历史成员", "history"),
         ("gallery", "热点图集", "image"),
         ("ai", "AI 创作台", "sparkles"),
         ("settings", "设置", "settings"),
@@ -505,6 +507,8 @@ class MainWindow(QMainWindow):
             page = HotNewsPage(self)
         elif key == "members":
             page = MembersPage(self)
+        elif key == "history":
+            page = HistoryMembersPage(self)
         elif key == "gallery":
             page = GalleryPage(self)
         elif key == "ai":
@@ -548,7 +552,7 @@ class MainWindow(QMainWindow):
             self._add_nav(side, lay, key, c)
         lay.addSpacing(14)
         add_section("探索与收藏")
-        for key in ("members", "gallery"):
+        for key in ("members", "history", "gallery"):
             self._add_nav(side, lay, key, c)
         lay.addSpacing(14)
         add_section("智能创作")
@@ -748,6 +752,7 @@ class MainWindow(QMainWindow):
             "home": ("正在打开「首页概览」", "正在整理今日热点与成员动态…"),
             "hot": ("正在打开「热点聚合」", "正在筛选最新资讯与热度排行…"),
             "members": ("正在打开「成员百科」", "正在载入成员档案与履历…"),
+            "history": ("正在打开「历史成员」", "正在翻阅往期档案与公开史料…"),
             "gallery": ("正在打开「热点图集」", "正在整理图集与缩略图…"),
             "ai": ("正在打开「AI 创作台」", "正在准备创作工作台与历史稿件…"),
             "settings": ("正在打开「设置」", "正在读取你的外观与偏好设置…"),
@@ -839,6 +844,8 @@ class MainWindow(QMainWindow):
                     else:
                         page.refresh(reset_page=False)
                 elif name == "members":
+                    page.refresh()  # type: ignore[attr-defined]
+                elif name == "history":
                     page.refresh()  # type: ignore[attr-defined]
                 elif name == "gallery":
                     page.refresh(reset_page=False)  # type: ignore[attr-defined]

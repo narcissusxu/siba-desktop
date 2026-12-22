@@ -15,7 +15,18 @@ log = logging.getLogger(__name__)
 
 def seed_database(db) -> dict:
     db.seed_defaults()
-    summary = {"seeded": False, "members": 0, "news": 0, "photos": 0, "filtered": 0}
+    summary = {"seeded": False, "members": 0, "news": 0, "photos": 0, "filtered": 0, "history_members": 0}
+    # The historical archive is a versioned, read-only offline snapshot. It is
+    # reconciled even for an already-initialised profile (including profiles
+    # upgraded from versions before this section existed) without touching any
+    # user-collected data or official member rows.
+    history_file = assets_dir() / "seed" / "history_members.json"
+    if history_file.exists():
+        try:
+            payload = json.loads(history_file.read_text(encoding="utf-8"))
+            summary["history_members"] = db.seed_history_members(payload).get("total", 0)
+        except Exception:
+            log.exception("Failed to seed historical member archive")
     if db.get_setting("initialized", "0") == "1":
         return summary
     adir = assets_dir() / "seed"

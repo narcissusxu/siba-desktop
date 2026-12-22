@@ -61,6 +61,44 @@ CREATE TABLE IF NOT EXISTS members (
     created_at INTEGER DEFAULT 0,
     updated_at INTEGER DEFAULT 0
 );
+-- Curated, read-only archive of publicly documented members who have left
+-- the current official rosters.  This is deliberately separate from
+-- ``members``: it must never be used for live-news matching, photo credits or
+-- the official member count.
+CREATE TABLE IF NOT EXISTS history_members (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT UNIQUE NOT NULL,
+    name_source TEXT DEFAULT '',
+    pinyin TEXT DEFAULT '',
+    pinyin_key TEXT DEFAULT '',
+    division TEXT DEFAULT '',
+    category TEXT DEFAULT '',
+    category_label TEXT DEFAULT '',
+    roster_section TEXT DEFAULT '',
+    team TEXT DEFAULT '',
+    join_period TEXT DEFAULT '',
+    birthday TEXT DEFAULT '',
+    birth_place TEXT DEFAULT '',
+    exit_date TEXT DEFAULT '',
+    exit_event TEXT DEFAULT '',
+    exit_date_text TEXT DEFAULT '',
+    ranking TEXT DEFAULT '',
+    remark TEXT DEFAULT '',
+    intro TEXT DEFAULT '',
+    bio_source_json TEXT DEFAULT '{}',
+    trajectory_json TEXT DEFAULT '[]',
+    sources_json TEXT DEFAULT '[]',
+    avatar_file TEXT DEFAULT '',
+    avatar_source_url TEXT DEFAULT '',
+    avatar_image_url TEXT DEFAULT '',
+    avatar_credit TEXT DEFAULT '',
+    avatar_license TEXT DEFAULT '',
+    avatar_license_url TEXT DEFAULT '',
+    avatar_description_url TEXT DEFAULT '',
+    updated_at INTEGER DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_history_division ON history_members(division);
+CREATE INDEX IF NOT EXISTS idx_history_category ON history_members(category);
 CREATE TABLE IF NOT EXISTS news (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     url TEXT NOT NULL,
@@ -229,6 +267,11 @@ class Database:
             for col, ddl in (("merged_into", "INTEGER DEFAULT 0"), ("merged_sids", "TEXT DEFAULT '[]'")):
                 if col not in cols:
                     c.execute(f"ALTER TABLE members ADD COLUMN {col} {ddl}")
+            # History archive was introduced after v1.0.12; tolerate archives
+            # created by interim builds before the biography provenance column.
+            history_cols = {r[1] for r in c.execute("PRAGMA table_info(history_members)").fetchall()}
+            if history_cols and "bio_source_json" not in history_cols:
+                c.execute("ALTER TABLE history_members ADD COLUMN bio_source_json TEXT DEFAULT '{}'")
             # Older profiles can contain two official roster rows for the same
             # person (a home team plus a concurrent 兼任 posting), as well as
             # unrelated people who happen to share a name. Reconcile once at
@@ -306,6 +349,143 @@ class Database:
             for k, v in mapping.items():
                 c.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, str(v)))
             c.commit()
+
+    # ------------------------------------------------- historical members archive
+    # This archive is an offline, curated public-data index for people who are
+    # no longer on the official roster. Keep it fully independent from the
+    # live ``members`` tables: those power news attribution, galleries and
+    # official sync counts.
+    _HISTORY_FIELDS = (
+        "name", "name_source", "pinyin", "pinyin_key", "division", "category",
+        "category_label", "roster_section", "team", "join_period", "birthday",
+        "birth_place", "exit_date", "exit_event", "exit_date_text", "ranking", "remark",
+        "intro", "bio_source_json", "trajectory_json", "sources_json", "avatar_file",
+        "avatar_source_url", "avatar_image_url", "avatar_credit",
+        "avatar_license", "avatar_license_url", "avatar_description_url",
+    )
+
+    def seed_history_members(self, payload: dict) -> dict:
+        """Import/update the bundled archive without touching live member data."""
+        records = list(payload.get("records") or [])
+        if not records:
+            return {"added": 0, "updated": 0, "total": int(self.scalar("SELECT COUNT(*) FROM history_members", default=0))}
+        fingerprint = sha1(json.dumps(records, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+        with self._lock:
+            before = int(self.scalar("SELECT COUNT(*) FROM history_members", default=0))
+            if self.get_setting("history_seed_hash", "") == fingerprint and before == len(records):
+                return {"added": 0, "updated": 0, "total": before}
+            c = self.conn()
+            ts = now_ts()
+            cols = ", ".join(self._HISTORY_FIELDS)
+            marks = ", ".join("?" for _ in self._HISTORY_FIELDS)
+            updates = ", ".join(f"{name}=excluded.{name}" for name in self._HISTORY_FIELDS if name != "name")
+            for rec in records:
+                values: list[Any] = []
+                for name in self._HISTORY_FIELDS:
+                    if name == "bio_source_json":
+                        value = json.dumps(rec.get("bio_source") or {}, ensure_ascii=False)
+                    elif name == "trajectory_json":
+                        value: Any = json.dumps(rec.get("trajectory") or [], ensure_ascii=False)
+                    elif name == "sources_json":
+                        value = json.dumps(rec.get("sources") or [], ensure_ascii=False)
+                    else:
+                        value = str(rec.get(name) or "")
+                    values.append(value)
+                c.execute(
+                    f"INSERT INTO history_members({cols},updated_at) VALUES({marks},?) "
+                    f"ON CONFLICT(name) DO UPDATE SET {updates},updated_at=excluded.updated_at",
+                    (*values, ts),
+                )
+            meta = {
+                "history_seed_hash": fingerprint,
+                "history_snapshot_title": str(payload.get("title") or ""),
+                "history_snapshot_generated_at": str(payload.get("generated_at") or ""),
+                "history_snapshot_notice": str(payload.get("notice") or ""),
+                "history_snapshot_sources": json.dumps(payload.get("sources") or [], ensure_ascii=False),
+                "history_snapshot_total": str(len(records)),
+            }
+            for k, v in meta.items():
+                c.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, v))
+            c.commit()
+            after = int(self.scalar("SELECT COUNT(*) FROM history_members", default=0))
+        return {"added": max(0, after - before), "updated": len(records), "total": after}
+
+    @staticmethod
+    def _history_like(term: str) -> str:
+        return "%" + str(term).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+    def _history_where(self, division: str = "", category: str = "", search: str = "") -> tuple[str, list[Any]]:
+        clauses: list[str] = []
+        params: list[Any] = []
+        if division:
+            clauses.append("division=?")
+            params.append(division)
+        if category:
+            # The public archive distinguishes 往期预备生 from
+            # 往期预备及非正式成员, both of which share the coarse trainee key.
+            clauses.append("category_label=?")
+            params.append(category)
+        text_fields = (
+            "name", "name_source", "pinyin", "pinyin_key", "division", "category_label",
+            "roster_section", "team", "join_period", "birthday", "birth_place", "exit_date",
+            "exit_date_text", "exit_event", "ranking", "remark", "intro",
+        )
+        # Every whitespace-separated term must match at least one field. This
+        # makes combined queries such as “SNH48 二期” or “sun rui” work.
+        for raw in re.split(r"\s+", str(search or "").strip()):
+            term = raw.strip()
+            if not term:
+                continue
+            like = self._history_like(term)
+            alternatives = [f"COALESCE({field},'') LIKE ? ESCAPE '\\'" for field in text_fields]
+            params.extend([like] * len(text_fields))
+            compact = re.sub(r"\s+", "", term).lower()
+            if compact and compact != term.lower():
+                alternatives.append("LOWER(COALESCE(pinyin_key,'')) LIKE ? ESCAPE '\\'")
+                params.append(self._history_like(compact))
+            clauses.append("(" + " OR ".join(alternatives) + ")")
+        return (" WHERE " + " AND ".join(clauses)) if clauses else "", params
+
+    def query_history_members(self, division: str = "", category: str = "", search: str = "", limit: int = 5000, offset: int = 0) -> list[dict]:
+        where, params = self._history_where(division, category, search)
+        rows = self.query(
+            f"SELECT * FROM history_members{where} ORDER BY id ASC LIMIT ? OFFSET ?",
+            (*params, max(1, int(limit)), max(0, int(offset))),
+        )
+        for row in rows:
+            for source, target in (("bio_source_json", "bio_source"), ("trajectory_json", "trajectory"), ("sources_json", "sources")):
+                try:
+                    is_dict = target == "bio_source"
+                    value = json.loads(row.get(source) or ("{}" if is_dict else "[]"))
+                    row[target] = value if isinstance(value, dict if is_dict else list) else ({} if is_dict else [])
+                except (TypeError, ValueError):
+                    row[target] = {} if target == "bio_source" else []
+        return rows
+
+    def count_history_members(self, division: str = "", category: str = "", search: str = "") -> int:
+        where, params = self._history_where(division, category, search)
+        return int(self.scalar(f"SELECT COUNT(*) FROM history_members{where}", params, 0))
+
+    def get_history_member(self, member_id: int) -> dict | None:
+        row = self.one("SELECT * FROM history_members WHERE id=?", (int(member_id),))
+        if not row:
+            return None
+        for source, target in (("bio_source_json", "bio_source"), ("trajectory_json", "trajectory"), ("sources_json", "sources")):
+            try:
+                is_dict = target == "bio_source"
+                value = json.loads(row.get(source) or ("{}" if is_dict else "[]"))
+                row[target] = value if isinstance(value, dict if is_dict else list) else ({} if is_dict else [])
+            except (TypeError, ValueError):
+                row[target] = {} if target == "bio_source" else []
+        return row
+
+    def history_stats(self) -> dict:
+        total = int(self.scalar("SELECT COUNT(*) FROM history_members", default=0))
+        portraits = int(self.scalar("SELECT COUNT(*) FROM history_members WHERE COALESCE(avatar_file,'')<>''", default=0))
+        biographies = int(self.scalar("SELECT COUNT(*) FROM history_members WHERE COALESCE(intro,'')<>'' AND COALESCE(bio_source_json,'{}')<>'{}'", default=0))
+        divisions = {r["division"]: int(r["n"]) for r in self.query("SELECT division, COUNT(*) AS n FROM history_members GROUP BY division")}
+        categories = {r["category_label"]: int(r["n"]) for r in self.query("SELECT category_label, COUNT(*) AS n FROM history_members GROUP BY category_label")}
+        return {"total": total, "portraits": portraits, "biographies": biographies, "divisions": divisions, "categories": categories}
 
     # ----------------------------------------------------------------- members
     def divisions(self) -> list[str]:
