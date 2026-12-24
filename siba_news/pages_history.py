@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 from . import icons
 from .config import assets_dir
 from .image_cache import AvatarWidget
+from .motion import SnapshotCrossfade
 from .pages_core import ClickableFrame, page_header
 from .theme import palette
 from .widgets import EmptyState, IconChip, SearchBox, clear_layout, hline, label, tag
@@ -180,6 +181,7 @@ class HistoryMembersPage(QWidget):
         self.detail.setObjectName("Card")
         self.detail_layout = QVBoxLayout(self.detail)
         self.detail_layout.setContentsMargins(0, 0, 0, 0)
+        self.content_fade = SnapshotCrossfade(self.detail)
         split.addWidget(self.detail, 1)
 
         self._populate_filters()
@@ -218,6 +220,7 @@ class HistoryMembersPage(QWidget):
         self.search.set_keyword("")
 
     def refresh(self):
+        self.content_fade.clear()
         stats = self.db.history_stats()
         total = int(stats.get("total") or 0)
         portraits = int(stats.get("portraits") or 0)
@@ -317,10 +320,15 @@ class HistoryMembersPage(QWidget):
             self._load_more()
 
     def _select_member(self, member_id: int):
-        self.current_id = int(member_id)
+        member_id = int(member_id)
+        changed = self.current_id is not None and int(self.current_id) != member_id
+        old_frame = self.content_fade.capture() if changed else None
+        self.current_id = member_id
         for row in self.rows:
             row.set_active(int(row.record["id"]) == self.current_id)
         self._render_detail()
+        if old_frame is not None:
+            self.content_fade.reveal(old_frame)
 
     # --------------------------------------------------------------- dossier
     def _render_detail(self):

@@ -288,6 +288,12 @@ def apply_theme(app, settings: dict):
         app.setStyle("Fusion")
     app.setProperty("sibaFontWeight", base_weight)
     app.setProperty("sibaFontWeightProfile", weight_profile)
+    # Local UI transitions (dialog fades, member dossier dissolve) follow the
+    # same accessibility-friendly motion preference as page/theme animations.
+    app.setProperty(
+        "sibaMotion",
+        str(settings.get("motion", "1")).strip().lower() not in ("0", "false", "off", "no"),
+    )
     # Plain body labels do not carry inline weights; set the application's
     # default font weight so a lighter/heavier profile affects them too.
     from PySide6.QtGui import QFont

@@ -16,6 +16,7 @@ from .dialogs import AIHistoryDialog, NewsDetailDialog
 from .formatting import fmt_datetime, relative_time, truncate
 from .image_cache import AvatarWidget, ImageLabel
 from .member_utils import normalize_weibo_uid, weibo_profile_url
+from .motion import SnapshotCrossfade
 from .tasks import LiveSearchWorker
 from .theme import palette, scaled_weight
 from .widgets import (Banner, ChipButton, EmptyState, IconChip, NewsCard, PageJumpControl, SearchBox, SegmentedControl, StatCard, ToggleSwitch, clear_layout, hline, icon_button, label, tag)
@@ -1272,6 +1273,7 @@ class MembersPage(QWidget):
         self.detail.setObjectName("Card")
         self.detail_layout = QVBoxLayout(self.detail)
         self.detail_layout.setContentsMargins(0, 0, 0, 0)
+        self.content_fade = SnapshotCrossfade(self.detail)
         split.addWidget(self.detail, 1)
 
         self._init_filters()
@@ -1316,6 +1318,7 @@ class MembersPage(QWidget):
         self.status_seg.set_value("全部", emit=False)
 
     def refresh(self):
+        self.content_fade.clear()
         if self.shell.collecting:
             self.sync_btn.setText("  正在同步…")
             self.sync_btn.setEnabled(False)
@@ -1399,10 +1402,15 @@ class MembersPage(QWidget):
             self._load_more_members()
 
     def _select_member(self, mid: int):
-        self.current_id = int(mid)
+        mid = int(mid)
+        changed = self.current_id is not None and int(self.current_id) != mid
+        old_frame = self.content_fade.capture() if changed else None
+        self.current_id = mid
         for r in self.rows:
             r.set_active(int(r.member["id"]) == self.current_id)
         self._render_detail()
+        if old_frame is not None:
+            self.content_fade.reveal(old_frame)
 
     def open_member(self, member_id: int):
         self.current_id = int(member_id)

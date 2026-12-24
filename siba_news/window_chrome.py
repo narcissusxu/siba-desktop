@@ -336,19 +336,20 @@ class ParticleField(QWidget):
         self._last = time.perf_counter()
         rng = random.Random(20261221)
         tones = ("accent", "violet", "gold", "teal", "accent", "violet")
-        # A modest increase over the original 38 keeps the field airy while
-        # giving the canvas a touch more depth and movement on large screens.
-        count = 46
+        # Still an airy field (not a starfield): 58 soft motes, a refinement
+        # after the earlier 38 -> 46 pass.  Drift and sway are about a fifth
+        # quicker so the added depth feels gently alive instead of hurried.
+        count = 58
         self._particles = []
         for i in range(count):
             self._particles.append({
                 "nx": rng.random(),
                 "ny": rng.random(),
-                "rise": rng.uniform(0.0045, 0.0125),
+                "rise": rng.uniform(0.0054, 0.0150),
                 "sway": rng.uniform(7.0, 23.0),
-                "sway_speed": rng.uniform(0.18, 0.52),
+                "sway_speed": rng.uniform(0.216, 0.624),
                 "phase": rng.uniform(0.0, math.tau),
-                "twinkle_speed": rng.uniform(0.38, 1.05),
+                "twinkle_speed": rng.uniform(0.41, 1.13),
                 "radius": rng.uniform(1.25, 3.25),
                 "strength": rng.uniform(0.45, 1.0),
                 "tone": tones[i % len(tones)],

@@ -15,7 +15,7 @@ from __future__ import annotations
 import sys
 from ctypes import wintypes
 
-from PySide6.QtCore import QEvent, QPoint, QRect, Qt
+from PySide6.QtCore import QEasingCurve, QEvent, QPoint, QPropertyAnimation, QRect, Qt, QTimer
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (
     QAbstractButton, QAbstractSpinBox, QApplication, QComboBox, QDialog,
@@ -23,10 +23,13 @@ from PySide6.QtWidgets import (
 )
 
 from .theme import palette
+from .motion import motion_enabled
 from .window_chrome import SHADOW_MARGIN, WindowRoot, WindowSurface
 
 DIALOG_RADIUS = 22
 DIALOG_DRAG_BAND = 58
+DIALOG_FADE_IN_MS = 210
+DIALOG_FADE_OUT_MS = 170
 
 # Win32 non-client hit-test results.
 HTTRANSPARENT = -1
@@ -83,6 +86,100 @@ class FramelessDialog(QDialog):
         self.surface.setObjectName("DialogSurface")
         inner.addWidget(self.surface)
         self._dialog_drag_blocked = False
+        # A real window-opacity fade keeps the rounded shadow and every child
+        # control composited as one image.  Input is blocked on the canvas once
+        # the closing fade starts, so a second click cannot submit twice.
+        self._fade_target: str | None = None
+        self._dialog_fade = QPropertyAnimation(self, b"windowOpacity", self)
+        self._dialog_fade.finished.connect(self._on_dialog_fade_finished)
+        if self._dialog_fade_allowed():
+            self.setWindowOpacity(0.0)
+
+    # ------------------------------------------------------------------ motion
+    @staticmethod
+    def _dialog_fade_allowed() -> bool:
+        return motion_enabled()
+
+    def _start_dialog_fade_in(self):
+        if not self.isVisible() or self._fade_target is not None or not self._dialog_fade_allowed():
+            return
+        self._dialog_fade.stop()
+        self.setWindowOpacity(0.0)
+        self._dialog_fade.setDuration(DIALOG_FADE_IN_MS)
+        self._dialog_fade.setStartValue(0.0)
+        self._dialog_fade.setEndValue(1.0)
+        self._dialog_fade.setEasingCurve(QEasingCurve.OutCubic)
+        self._dialog_fade.start()
+
+    def _finish_dialog_fade(self, result: str):
+        """Complete accept/reject after the opacity animation (or immediately)."""
+        self._dialog_fade.stop()
+        self._fade_target = None
+        self.frame_root.setAttribute(Qt.WA_TransparentForMouseEvents, False)
+        if result == "accept":
+            QDialog.accept(self)
+        else:
+            QDialog.reject(self)
+        # Re-arm for callers that show the same dialog again.  The reset happens
+        # after hiding, so it cannot produce an opaque last frame.
+        self.setWindowOpacity(1.0)
+
+    def _start_dialog_fade_out(self, result: str):
+        if self._fade_target is not None:
+            return
+        if not self.isVisible() or not self._dialog_fade_allowed():
+            self._finish_dialog_fade(result)
+            return
+        opacity = float(self.windowOpacity())
+        if opacity <= 0.01:
+            self._finish_dialog_fade(result)
+            return
+        self._fade_target = result
+        self.frame_root.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self._dialog_fade.stop()
+        duration = DIALOG_FADE_OUT_MS if opacity >= 0.99 else max(70, int(DIALOG_FADE_OUT_MS * opacity))
+        self._dialog_fade.setDuration(duration)
+        self._dialog_fade.setStartValue(opacity)
+        self._dialog_fade.setEndValue(0.0)
+        self._dialog_fade.setEasingCurve(QEasingCurve.InOutCubic)
+        self._dialog_fade.start()
+
+    def _on_dialog_fade_finished(self):
+        result = self._fade_target
+        if result is not None:
+            self._finish_dialog_fade(result)
+
+    def showEvent(self, event):
+        if self._fade_target is None:
+            self._dialog_fade.stop()
+            self.setWindowOpacity(0.0 if self._dialog_fade_allowed() else 1.0)
+        super().showEvent(event)
+        if self._fade_target is None and self._dialog_fade_allowed():
+            # Let the first layered frame reach the compositor at zero opacity
+            # before ramping up; this avoids a one-frame full-strength flash.
+            QTimer.singleShot(0, self._start_dialog_fade_in)
+
+    def accept(self):
+        if self._fade_target == "accept":
+            return
+        self._start_dialog_fade_out("accept")
+
+    def reject(self):
+        if self._fade_target == "reject":
+            return
+        self._start_dialog_fade_out("reject")
+
+    def closeEvent(self, event):
+        # Native close (Alt+F4, taskbar close, QWidget.close) uses the same
+        # smooth dismissal as our custom X and Esc handlers.
+        if self._fade_target is not None:
+            event.ignore()
+            return
+        if self.isVisible() and self._dialog_fade_allowed() and float(self.windowOpacity()) > 0.01:
+            event.ignore()
+            self._start_dialog_fade_out("reject")
+            return
+        super().closeEvent(event)
 
     # Keep the public resize()/setMinimumSize() API in content dimensions so
     # each dialog keeps the layout it was designed for; the transparent shadow
