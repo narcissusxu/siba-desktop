@@ -107,14 +107,25 @@ class CpCard(QFrame):
         # -------------------------------------------------------------- header
         head = QHBoxLayout()
         head.setSpacing(10)
-        head.addWidget(IconChip("heart", chip_tone, 36), 0, Qt.AlignTop)
+        self.heart_chip = IconChip("heart", chip_tone, 36)
+        head.addWidget(self.heart_chip, 0, Qt.AlignTop)
         names = QVBoxLayout()
         names.setSpacing(1)
-        title = label(entry.name, "", wrap=True, size=22, weight=820, color=c["text"])
-        names.addWidget(title)
+        names.setAlignment(Qt.AlignTop)
+        # Keep the title on one line in a 36px optical band, the exact height
+        # of the heart chip. Without this band QLabel's wrapped size hint
+        # alternates between one and two line heights depending on whether an
+        # alias follows, so some titles sat a few pixels lower than others.
+        title = label(entry.name, "", wrap=False, size=22, weight=820, color=c["text"])
+        title.setFixedHeight(36)
+        title.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self.title_label = title
+        names.addWidget(title, 0, Qt.AlignTop)
+        self.alias_label = None
         if entry.aliases:
             alias = label("又称 " + " / ".join(entry.aliases), "", wrap=True, size=10.5, color=c["muted"])
-            names.addWidget(alias)
+            self.alias_label = alias
+            names.addWidget(alias, 0, Qt.AlignTop)
         head.addLayout(names, 1)
         badges = QVBoxLayout()
         badges.setSpacing(5)
@@ -163,6 +174,11 @@ class CpCard(QFrame):
             lay.addLayout(row)
             self.highlight_labels.append(text)
 
+        # With a shared card height, keep the provenance/action block anchored
+        # to the same bottom baseline. Shorter dossiers breathe in this gap,
+        # while taller ones naturally consume it.
+        lay.addStretch(1)
+
         # --------------------------------------------------------------- sources
         divider = QFrame()
         divider.setObjectName("Divider")
@@ -208,6 +224,8 @@ class CpTracePage(QWidget):
         self._cols = 0
         self._filter = "all"
         self.catalog: CpCatalog | None = None
+        self._layout_width = -1
+        self._layout_viewport = -1
         self.catalog_error = ""
         try:
             self.catalog = load_cp_catalog()
@@ -280,6 +298,10 @@ class CpTracePage(QWidget):
         self.grid.setAlignment(Qt.AlignTop)
         self.scroll.setWidget(self.host)
         root.addWidget(self.scroll, 1)
+        self._layout_timer = QTimer(self)
+        self._layout_timer.setSingleShot(True)
+        self._layout_timer.setInterval(70)
+        self._layout_timer.timeout.connect(self._sync_card_geometry)
 
         footer = QHBoxLayout()
         footer.setSpacing(8)
@@ -354,14 +376,45 @@ class CpTracePage(QWidget):
             )
             empty = EmptyState(title, description, "heart", description_width=560)
             self.grid.addWidget(empty, 0, 0, 1, cols, Qt.AlignHCenter | Qt.AlignTop)
+            self._layout_width = width
+            self._layout_viewport = self.scroll.viewport().width()
             return
+        # Measure at the exact width each card will receive. The deferred timer
+        # remeasures once the scrollbar settles and after resizes that keep the
+        # same column count.
+        viewport_w = self.scroll.viewport().width()
+        if viewport_w < 300:
+            usable_w = max(320, width - 66)
+        else:
+            # Reserve the vertical scrollbar's width when the archive is long
+            # enough to scroll, so the measurement matches the grid width.
+            usable_w = viewport_w - 10
+        usable = max(240, usable_w - 4 - 14 * (cols - 1))
+        col_width = max(240, usable // cols)
+        measured: list[int] = []
         for idx, entry in enumerate(self.visible_entries):
             card = CpCard(entry, self.c)
             card.hotRequested.connect(self._request_hot)
             card.galleryRequested.connect(self._request_gallery)
             card.sourceRequested.connect(self._open_source)
             self.cards.append(card)
+            card.ensurePolished()
+            natural = card.sizeHint().height()
+            wrapped = card.layout().heightForWidth(col_width)
+            if wrapped and wrapped > 0:
+                natural = max(natural, int(wrapped))
+            measured.append(max(200, int(natural)))
+        # One shared height for the entire visible archive, not merely one row.
+        # Action links sit on a common bottom baseline across every card.
+        uniform_h = max(measured) + 4 if measured else 0
+        for idx, card in enumerate(self.cards):
+            card.setFixedHeight(uniform_h)
             self.grid.addWidget(card, idx // cols, idx % cols, Qt.AlignTop)
+        self.host.layout().invalidate()
+        self.host.updateGeometry()
+        self._layout_width = width
+        self._layout_viewport = self.scroll.viewport().width()
+        self._layout_timer.start()
 
     def _request_hot(self, query: str, live_query: str, curated: bool):
         self.hotSearchRequested.emit(query, live_query, curated)
@@ -376,9 +429,14 @@ class CpTracePage(QWidget):
         super().resizeEvent(event)
         if self.catalog is not None and hasattr(self, "grid"):
             cols = self._columns_for_width(self.width())
-            if cols != self._cols:
-                QTimer.singleShot(0, self._render_if_columns_changed)
+            if cols != self._cols or self.width() != self._layout_width:
+                self._layout_timer.start()
 
-    def _render_if_columns_changed(self):
-        if self.catalog is not None and self._columns_for_width(self.width()) != self._cols:
+    def _sync_card_geometry(self):
+        """Re-render when the usable width changes, even within one column count."""
+        if self.catalog is None or not hasattr(self, "grid"):
+            return
+        cols = self._columns_for_width(self.width())
+        viewport_w = self.scroll.viewport().width()
+        if cols != self._cols or self.width() != self._layout_width or viewport_w != self._layout_viewport:
             self._render_grid()
