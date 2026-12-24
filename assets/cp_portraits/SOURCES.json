@@ -1,6 +1,6 @@
 {
   "schema": "siba-cp-portraits/1",
-  "purpose": "首批 CP 追溯人工策展所用公开肖像；仅作成员资料配图，不表示成员对任何粉丝称谓的认可。",
+  "purpose": "CP 追溯人工策展所用公开肖像；仅作成员资料配图，不表示成员对任何粉丝称谓的认可。",
   "files": {
     "official_10030.jpg": {
       "member": "陆婷",
@@ -509,9 +509,98 @@
       "fetched_at": "2026-12-22T21:04:46+08:00",
       "bytes": 107884,
       "sha256": "5b201aab4ec2762bc0e061b882e6084990d77b61d5e181b78c9352bedf427b22"
+    },
+    "official_10347.jpg": {
+      "member": "蒋欣洳",
+      "roster": "official",
+      "sid": "10347",
+      "method": "bundled_official_copy",
+      "source": "assets/avatars/10347.jpg",
+      "original_url": "https://www.snh48.com/images/member/zp_10347.jpg",
+      "fetched_at": "2026-12-24T14:15:42+08:00",
+      "bytes": 76473,
+      "sha256": "93ff62ca51eb671e66e66143ce77a1efedc488c7fa36ef530313c0e12f19bb57"
+    },
+    "official_10360.jpg": {
+      "member": "曾昕妍",
+      "roster": "official",
+      "sid": "10360",
+      "method": "bundled_official_copy",
+      "source": "assets/avatars/10360.jpg",
+      "original_url": "https://www.snh48.com/images/member/zp_10360.jpg",
+      "fetched_at": "2026-12-24T14:15:42+08:00",
+      "bytes": 77511,
+      "sha256": "4eb7a4d9f330ceb84d8f59b36359e5cbe374b28fddac01ecf80aa838d5ff71a0"
+    },
+    "official_10354.jpg": {
+      "member": "沈馨",
+      "roster": "official",
+      "sid": "10354",
+      "method": "bundled_official_copy",
+      "source": "assets/avatars/10354.jpg",
+      "original_url": "https://www.snh48.com/images/member/zp_10354.jpg",
+      "fetched_at": "2026-12-24T14:15:42+08:00",
+      "bytes": 82641,
+      "sha256": "9a2cd13cfac69c775dca8a93a31bfe0aaadb1627eaf84d29d1a77685e1586c4b"
+    },
+    "official_10029.jpg": {
+      "member": "林思意",
+      "roster": "official",
+      "sid": "10029",
+      "method": "official_public_download",
+      "source": "https://www.snh48.com/images/member/zp_10029.jpg",
+      "resolved_url": "https://www.snh48.com/images/member/zp_10029.jpg",
+      "content_type": "image/jpeg",
+      "fetched_at": "2026-12-24T14:15:42+08:00",
+      "bytes": 32591,
+      "sha256": "75b2d4e5df7b945a2e5c097a0f728b51facd5a688e0ada19387d9ed9a7b893b1"
+    },
+    "official_10258.jpg": {
+      "member": "闫娜",
+      "roster": "official",
+      "sid": "10258",
+      "method": "bundled_official_copy",
+      "source": "assets/avatars/10258.jpg",
+      "original_url": "https://www.snh48.com/images/member/zp_10258.jpg",
+      "fetched_at": "2026-12-24T14:15:42+08:00",
+      "bytes": 85368,
+      "sha256": "6d4ecd6096bfc3b436f8f29f312675282bf782de5ddde5b2c59937c9ed794012"
+    },
+    "official_10247.jpg": {
+      "member": "杨晔",
+      "roster": "official",
+      "sid": "10247",
+      "method": "bundled_official_copy",
+      "source": "assets/avatars/10247.jpg",
+      "original_url": "https://www.snh48.com/images/member/zp_10247.jpg",
+      "fetched_at": "2026-12-24T14:15:42+08:00",
+      "bytes": 81462,
+      "sha256": "b2144a0f56d72e43b2d1441db274c141b837340b9699ff52a0ceb927dc923d79"
+    },
+    "official_20131.jpg": {
+      "member": "郭晓盈",
+      "roster": "official",
+      "sid": "20131",
+      "method": "bundled_official_copy",
+      "source": "assets/avatars/20131.jpg",
+      "original_url": "https://www.snh48.com/images/member/zp_20131.jpg",
+      "fetched_at": "2026-12-24T14:15:42+08:00",
+      "bytes": 22505,
+      "sha256": "c63faeb60ae5247e4d79586ead947f12c8b8dbf6ea27b4bd462c109c3eb0020d"
+    },
+    "official_20137.jpg": {
+      "member": "朱虹蓉",
+      "roster": "official",
+      "sid": "20137",
+      "method": "bundled_official_copy",
+      "source": "assets/avatars/20137.jpg",
+      "original_url": "https://www.snh48.com/images/member/zp_20137.jpg",
+      "fetched_at": "2026-12-24T14:15:42+08:00",
+      "bytes": 26935,
+      "sha256": "487101a5578b62b69f5a0a9008c626648298b39522875fa2f27e996e6471973b"
     }
   },
-  "generated_at": "2026-12-22T21:04:46+08:00",
-  "count": 44,
+  "generated_at": "2026-12-24T14:15:42+08:00",
+  "count": 52,
   "failures": []
 }

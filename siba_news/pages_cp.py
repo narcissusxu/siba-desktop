@@ -225,7 +225,7 @@ class CpTracePage(QWidget):
         right.addWidget(tag("非官方名录 · 粉丝文化向", "violet"))
         self.header = page_header(
             "CP 追溯",
-            f"从公开活动与社区讨论整理的关系称谓档案 · 首批 {total} 组。让舞台记忆有迹可循，也让每一种称谓有据可查。",
+            f"从公开活动与社区讨论整理的关系称谓档案 · 当前收录 {total} 组。让舞台记忆有迹可循，也让每一种称谓有据可查。",
         )
         self.header.layout().addLayout(right)
         root.addWidget(self.header)
@@ -283,7 +283,7 @@ class CpTracePage(QWidget):
 
         footer = QHBoxLayout()
         footer.setSpacing(8)
-        footer.addWidget(label("首批人工策展", "", size=11, weight=700, color=self.c["accentText"]))
+        footer.addWidget(label("人工策展", "", size=11, weight=700, color=self.c["accentText"]))
         footer.addWidget(label("· 每张卡片附来源链接；称谓与关系描述仅供文化考据，请以官方与当事人公开信息为准。", "Faint", size=11, wrap=True), 1)
         footer.addWidget(label("离线可查 · 不采集个人隐私", "Faint", size=11))
         root.addLayout(footer)
@@ -350,7 +350,7 @@ class CpTracePage(QWidget):
             description = (
                 self.catalog_error or "请重新安装完整应用以恢复内置策展资料。"
                 if self.catalog is None
-                else "试试 CP 名、别名或成员姓名，也可以切换上方资料类别。首批档案只包含已核验来源的公开内容。"
+                else "试试 CP 名、别名或成员姓名，也可以切换上方资料类别。本页档案只包含已核验来源的公开内容。"
             )
             empty = EmptyState(title, description, "heart", description_width=560)
             self.grid.addWidget(empty, 0, 0, 1, cols, Qt.AlignHCenter | Qt.AlignTop)
