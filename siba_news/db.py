@@ -197,6 +197,16 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS my_follows (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    kind TEXT NOT NULL,
+    ref TEXT NOT NULL,
+    label TEXT DEFAULT '',
+    meta_json TEXT DEFAULT '{}',
+    created_at INTEGER DEFAULT 0,
+    UNIQUE(kind, ref)
+);
+CREATE INDEX IF NOT EXISTS idx_my_follows_kind ON my_follows(kind, created_at);
 CREATE TABLE IF NOT EXISTS source_status (
     source TEXT PRIMARY KEY,
     label TEXT DEFAULT '',
@@ -349,6 +359,62 @@ class Database:
             for k, v in mapping.items():
                 c.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (k, str(v)))
             c.commit()
+
+    # ------------------------------------------------------------ 我的心选 (local only)
+    FOLLOW_KINDS = ("member", "cp", "team", "keyword")
+
+    def list_follows(self, kind: str | None = None) -> list[dict]:
+        """Return saved follows, keeping the four categories in insertion order."""
+        if kind is not None and kind not in self.FOLLOW_KINDS:
+            return []
+        sql = "SELECT id, kind, ref, label, meta_json, created_at FROM my_follows"
+        params: tuple = ()
+        if kind is not None:
+            sql += " WHERE kind=?"
+            params = (kind,)
+        sql += " ORDER BY created_at ASC, id ASC"
+        rows = self.query(sql, params)
+        for row in rows:
+            try:
+                meta = json.loads(row.get("meta_json") or "{}")
+            except (TypeError, ValueError):
+                meta = {}
+            row["meta"] = meta if isinstance(meta, dict) else {}
+        return rows
+
+    def follow_keys(self) -> set[tuple[str, str]]:
+        return {(str(r["kind"]), str(r["ref"])) for r in self.list_follows()}
+
+    def is_followed(self, kind: str, ref: str) -> bool:
+        return bool(self.one("SELECT 1 AS x FROM my_follows WHERE kind=? AND ref=?", (kind, str(ref))))
+
+    def add_follow(self, kind: str, ref: str, label: str = "", meta: dict | None = None) -> bool:
+        """Add or refresh one follow. Never creates duplicates; returns True when saved."""
+        kind, ref = str(kind or ""), str(ref or "").strip()
+        label = str(label or "").strip() or ref
+        if kind not in self.FOLLOW_KINDS or not ref or not label:
+            return False
+        payload = json.dumps(meta or {}, ensure_ascii=False, separators=(",", ":"))
+        self.execute(
+            """INSERT INTO my_follows(kind,ref,label,meta_json,created_at) VALUES(?,?,?,?,?)
+               ON CONFLICT(kind,ref) DO UPDATE SET label=excluded.label, meta_json=excluded.meta_json""",
+            (kind, ref, label, payload, now_ts()),
+        )
+        return True
+
+    def remove_follow(self, kind: str, ref: str) -> bool:
+        with self._lock:
+            c = self.conn()
+            cur = c.execute("DELETE FROM my_follows WHERE kind=? AND ref=?", (str(kind), str(ref)))
+            c.commit()
+            return cur.rowcount > 0
+
+    def toggle_follow(self, kind: str, ref: str, label: str = "", meta: dict | None = None) -> bool:
+        """Return the new state: True if the item is now in 我的心选."""
+        if self.is_followed(kind, ref):
+            self.remove_follow(kind, ref)
+            return False
+        return self.add_follow(kind, ref, label, meta)
 
     # ------------------------------------------------- historical members archive
     # This archive is an offline, curated public-data index for people who are

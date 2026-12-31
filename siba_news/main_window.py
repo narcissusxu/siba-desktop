@@ -26,6 +26,7 @@ from .image_cache import AvatarWidget
 from .loading import ActivityIndicator, LoadingOverlay
 from .member_utils import normalize_weibo_uid, weibo_profile_url
 from .pages_core import HomePage, HotNewsPage, MembersPage
+from .pages_choice import MyChoicePage
 from .pages_cp import CpTracePage
 from .pages_history import HistoryMembersPage
 from .pages_more import AIPage, GalleryPage
@@ -393,6 +394,7 @@ class MainWindow(QMainWindow):
         ("history", "历史成员", "history"),
         ("cp", "CP 追溯", "heart"),
         ("gallery", "热点图集", "image"),
+        ("choice", "我的心选", "star"),
         ("ai", "AI 创作台", "sparkles"),
         ("settings", "设置", "settings"),
     ]
@@ -424,7 +426,10 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(app_icon())
         self.setWindowFlags(Qt.Window | Qt.FramelessWindowHint)
         self.setAttribute(Qt.WA_TranslucentBackground, True)
-        self.setMinimumSize(1180 + SHADOW_MARGIN * 2, 740 + SHADOW_MARGIN * 2)
+        # 1440×900 is both the launch size and the smallest supported canvas.
+        # Smaller viewports made multi-column cards and long Chinese labels
+        # collide; users can still maximise or resize larger on bigger screens.
+        self.setMinimumSize(1440 + SHADOW_MARGIN * 2, 900 + SHADOW_MARGIN * 2)
         self.resize(1440 + SHADOW_MARGIN * 2, 900 + SHADOW_MARGIN * 2)
 
         self.auto_timer = QTimer(self)
@@ -518,6 +523,8 @@ class MainWindow(QMainWindow):
             page.sourceRequested.connect(self._open_external_url)  # type: ignore[attr-defined]
         elif key == "gallery":
             page = GalleryPage(self)
+        elif key == "choice":
+            page = MyChoicePage(self)
         elif key == "ai":
             page = AIPage(self)
         else:
@@ -561,6 +568,7 @@ class MainWindow(QMainWindow):
         add_section("探索与收藏")
         for key in ("members", "history", "cp", "gallery"):
             self._add_nav(side, lay, key, c)
+        self._add_nav(side, lay, "choice", c)
         lay.addSpacing(14)
         add_section("智能创作")
         self._add_nav(side, lay, "ai", c)
@@ -762,6 +770,7 @@ class MainWindow(QMainWindow):
             "history": ("正在打开「历史成员」", "正在翻阅往期档案与公开史料…"),
             "cp": ("正在打开「CP 追溯」", "正在展开关系档案、公开线索与来源…"),
             "gallery": ("正在打开「热点图集」", "正在整理图集与缩略图…"),
+            "choice": ("正在打开「我的心选」", "正在汇总你关注的成员、搭档、团队与关键词…"),
             "ai": ("正在打开「AI 创作台」", "正在准备创作工作台与历史稿件…"),
             "settings": ("正在打开「设置」", "正在读取你的外观与偏好设置…"),
         }
@@ -860,6 +869,8 @@ class MainWindow(QMainWindow):
                 elif name == "history":
                     page.refresh()  # type: ignore[attr-defined]
                 elif name == "cp":
+                    page.refresh()  # type: ignore[attr-defined]
+                elif name == "choice":
                     page.refresh()  # type: ignore[attr-defined]
                 elif name == "gallery":
                     page.refresh(reset_page=False)  # type: ignore[attr-defined]
@@ -1092,6 +1103,8 @@ class MainWindow(QMainWindow):
                     page.refresh()  # type: ignore[attr-defined]
                 elif key == "gallery":
                     page.refresh(reset_page=False)  # type: ignore[attr-defined]
+                elif key == "choice":
+                    page.refresh()  # type: ignore[attr-defined]
             except Exception:
                 self._log_exception("data refresh " + key)
 
@@ -1164,6 +1177,30 @@ class MainWindow(QMainWindow):
             return
         if not QDesktopServices.openUrl(QUrl(url)):
             self.toast("无法打开默认浏览器，请检查系统默认应用设置", "warning")
+
+    def notify_follow_changed(self, source: str = ""):
+        """Refresh dependent follow indicators after a local watch-list toggle."""
+        if source != "choice":
+            choice = self.pages.get("choice")
+            if choice is not None and hasattr(choice, "refresh"):
+                try:
+                    choice.refresh()
+                except Exception:
+                    self._log_exception("refresh my choice")
+        if source != "cp":
+            cp = self.pages.get("cp")
+            if cp is not None and hasattr(cp, "sync_follow_states"):
+                try:
+                    cp.sync_follow_states()
+                except Exception:
+                    pass
+        if source != "members":
+            members = self.pages.get("members")
+            if members is not None and hasattr(members, "_render_detail") and self.current == "members":
+                try:
+                    members._render_detail()
+                except Exception:
+                    pass
 
     def _edit_member_by_id(self, member_id: int, _name: str = ""):
         member = self.db.get_member(int(member_id))

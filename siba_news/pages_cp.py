@@ -84,8 +84,9 @@ class CpCard(QFrame):
     hotRequested = Signal(str, str, bool)
     galleryRequested = Signal(str)
     sourceRequested = Signal(str)
+    followRequested = Signal(str)
 
-    def __init__(self, entry: CpEntry, c: dict, parent=None):
+    def __init__(self, entry: CpEntry, c: dict, parent=None, followed: bool = False):
         super().__init__(parent)
         self.entry = entry
         self.c = c
@@ -193,7 +194,20 @@ class CpCard(QFrame):
         self.hot_button.clicked.connect(
             lambda checked=False, q=entry.hot_query, live=entry.live_query: self.hotRequested.emit(q, live, True)
         )
-        lay.addWidget(self.hot_button, 0, Qt.AlignLeft)
+        actions = QHBoxLayout()
+        actions.setContentsMargins(0, 0, 0, 0)
+        actions.setSpacing(8)
+        actions.addWidget(self.hot_button, 0, Qt.AlignLeft)
+        actions.addStretch(1)
+        self.follow_button = QPushButton("  加入心选")
+        self.follow_button.setObjectName("ChipButton")
+        self.follow_button.setCheckable(True)
+        self.follow_button.setCursor(Qt.PointingHandCursor)
+        self.follow_button.setToolTip("把这份 CP 档案加入「我的心选」，仅保存在本机")
+        self.follow_button.clicked.connect(lambda checked=False, cid=entry.id: self.followRequested.emit(cid))
+        actions.addWidget(self.follow_button, 0, Qt.AlignRight | Qt.AlignVCenter)
+        self.set_followed(followed)
+        lay.addLayout(actions)
         for source in entry.sources:
             btn = QPushButton("  " + source.title)
             btn.setObjectName("LinkButton")
@@ -205,6 +219,15 @@ class CpCard(QFrame):
             btn.clicked.connect(lambda checked=False, url=source.url: self.sourceRequested.emit(url))
             self.open_buttons.append(btn)
             lay.addWidget(btn, 0, Qt.AlignLeft)
+
+    def set_followed(self, followed: bool):
+        self.followed = bool(followed)
+        self.follow_button.blockSignals(True)
+        self.follow_button.setChecked(self.followed)
+        self.follow_button.setText("  已心选" if self.followed else "  加入心选")
+        self.follow_button.setIcon(icons.icon("heart", self.c["accentText"] if self.followed else self.c["muted"], 13))
+        self.follow_button.setAccessibleName(("取消心选：" if self.followed else "加入心选：") + self.entry.name)
+        self.follow_button.blockSignals(False)
 
 
 class CpTracePage(QWidget):
@@ -393,10 +416,14 @@ class CpTracePage(QWidget):
         col_width = max(240, usable // cols)
         measured: list[int] = []
         for idx, entry in enumerate(self.visible_entries):
-            card = CpCard(entry, self.c)
+            followed = False
+            if self.db is not None and hasattr(self.db, "is_followed"):
+                followed = self.db.is_followed("cp", entry.id)
+            card = CpCard(entry, self.c, followed=followed)
             card.hotRequested.connect(self._request_hot)
             card.galleryRequested.connect(self._request_gallery)
             card.sourceRequested.connect(self._open_source)
+            card.followRequested.connect(self._toggle_follow)
             self.cards.append(card)
             card.ensurePolished()
             natural = card.sizeHint().height()
@@ -424,6 +451,27 @@ class CpTracePage(QWidget):
 
     def _open_source(self, url: str):
         self.sourceRequested.emit(url)
+
+    def _toggle_follow(self, entry_id: str):
+        if self.db is None or self.catalog is None:
+            return
+        entry = next((e for e in self.catalog.entries if e.id == entry_id), None)
+        if entry is None:
+            return
+        now = self.db.toggle_follow("cp", entry.id, entry.name, {"subtitle": CATEGORY_LABEL.get(entry.category, entry.category)})
+        for card in self.cards:
+            if card.entry.id == entry.id:
+                card.set_followed(now)
+        if hasattr(self.shell, "toast"):
+            self.shell.toast(f"{'已把「' + entry.name + '」加入心选' if now else '已从心选移除「' + entry.name + '」'}", "success" if now else "info")
+        if hasattr(self.shell, "notify_follow_changed"):
+            self.shell.notify_follow_changed("cp")
+
+    def sync_follow_states(self):
+        if self.db is None or not hasattr(self, "cards"):
+            return
+        for card in self.cards:
+            card.set_followed(self.db.is_followed("cp", card.entry.id))
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

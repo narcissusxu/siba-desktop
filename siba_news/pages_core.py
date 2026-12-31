@@ -238,6 +238,7 @@ class HomePage(QWidget):
         right.addWidget(self.members_card)
 
         quick = QFrame()
+        self.quick_card = quick
         quick.setObjectName("Card")
         quick.setFixedWidth(306)
         ql = QVBoxLayout(quick)
@@ -268,9 +269,46 @@ class HomePage(QWidget):
         right.addWidget(quick)
         right.addStretch(1)
         body.addLayout(right)
+        self._responsive_profile = {}
+        self._home_resize_queued = False
         self.refresh()
 
+    def _layout_profile(self) -> dict:
+        """Home-only content density derived from the page's actual canvas."""
+        w = max(int(self.width()), 1200)
+        h = max(int(self.height()), 836)
+        if w >= 2000:
+            stories, members, right_w, base_rows = 6, 8, 360, 8
+        elif w >= 1600:
+            stories, members, right_w, base_rows = 4, 7, 326, 6
+        elif w >= 1400:
+            stories, members, right_w, base_rows = 4, 5, 306, 4
+        else:
+            stories, members, right_w, base_rows = 3, 5, 306, 3
+        # Taller canvases (including a maximised 2560×1440 desktop) receive
+        # extra recent-news rows. The initial 1440×900 canvas stays at 3/4.
+        height_rows = 3 + max(0, (h - 836) // 58)
+        rows = min(14, max(base_rows, height_rows))
+        return {"width": w, "height": h, "stories": stories, "members": members, "right_width": right_w, "latest": rows}
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not hasattr(self, "latest_col") or self._home_resize_queued:
+            return
+        if self._layout_profile() != self._responsive_profile:
+            self._home_resize_queued = True
+            QTimer.singleShot(0, self._apply_responsive_refresh)
+
+    def _apply_responsive_refresh(self):
+        self._home_resize_queued = False
+        if self._layout_profile() != self._responsive_profile:
+            self.refresh()
+
     def refresh(self):
+        profile = self._layout_profile()
+        self._responsive_profile = dict(profile)
+        self.members_card.setFixedWidth(int(profile["right_width"]))
+        self.quick_card.setFixedWidth(int(profile["right_width"]))
         now = datetime.now()
         hour = now.hour
         greet = "早上好" if 5 <= hour < 11 else ("中午好" if 11 <= hour < 13 else ("下午好" if 13 <= hour < 18 else "晚上好"))
@@ -293,7 +331,7 @@ class HomePage(QWidget):
             self.stats_row.addWidget(StatCard(title, value, hint, ic, tone), 1)
 
         clear_layout(self.stories_row)
-        top = self.db.query_news({"sort": "heat"}, limit=3)
+        top = self.db.query_news({"sort": "heat"}, limit=int(profile["stories"]))
         mmap = self.db.news_members_map([int(n["id"]) for n in top])
         if top:
             for n in top:
@@ -303,7 +341,7 @@ class HomePage(QWidget):
         else:
             self.stories_row.addWidget(EmptyState("还没有资讯", "点击右上角「同步最新热点」开始采集。", "news"))
         clear_layout(self.latest_col)
-        latest = self.db.query_news({"sort": "time"}, limit=3)
+        latest = self.db.query_news({"sort": "time"}, limit=int(profile["latest"]))
         mmap2 = self.db.news_members_map([int(n["id"]) for n in latest])
         if latest:
             for n in latest:
@@ -318,7 +356,8 @@ class HomePage(QWidget):
             """SELECT m.*, COUNT(DISTINCT nm.news_id) AS news_count, COALESCE(SUM(DISTINCT n.id),0) AS x,
                       COALESCE(SUM(n.heat),0) AS total_heat
                FROM members m JOIN news_members nm ON nm.member_id=m.id JOIN news n ON n.id=nm.news_id
-               GROUP BY m.id ORDER BY total_heat DESC, news_count DESC LIMIT 5"""
+               GROUP BY m.id ORDER BY total_heat DESC, news_count DESC LIMIT ?""",
+            (int(profile["members"]),),
         )
         if not hot_members:
             self.members_col.addWidget(label("暂无关联成员数据。", "Muted", wrap=True))
@@ -1524,6 +1563,18 @@ class MembersPage(QWidget):
         top.addLayout(info, 1)
         btns = QVBoxLayout()
         btns.setSpacing(7)
+        followed = bool(self.db.is_followed("member", str(m["id"]))) if hasattr(self.db, "is_followed") else False
+        follow = QPushButton("  已心选" if followed else "  加入心选")
+        follow.setObjectName("ChipButton")
+        follow.setCheckable(True)
+        follow.setChecked(followed)
+        follow.setIcon(icons.icon("heart", self.c["accentText"] if followed else self.c["muted"], 14))
+        follow.setCursor(Qt.PointingHandCursor)
+        follow.setAccessibleName(("取消心选：" if followed else "加入心选：") + str(m["name"]))
+        follow.setToolTip("把这位成员加入「我的心选」，仅保存在本机")
+        follow.clicked.connect(lambda checked=False, mid=int(m["id"]): self._toggle_member_follow(mid))
+        self.follow_button = follow
+        btns.addWidget(follow)
         edit = QPushButton("  编辑资料")
         edit.setObjectName("SecondaryButton")
         edit.setIcon(icons.icon("edit", self.c["text"], 15))
@@ -1698,6 +1749,21 @@ class MembersPage(QWidget):
         hl.addStretch(1)
         scroll.setWidget(host)
         self.detail_layout.addWidget(scroll)
+
+    def _toggle_member_follow(self, member_id: int):
+        if not hasattr(self.db, "toggle_follow"):
+            return
+        m = self.db.get_member(int(member_id))
+        if not m:
+            return
+        now = self.db.toggle_follow("member", str(member_id), str(m["name"]), {"subtitle": " · ".join(x for x in [str(m.get("division") or ""), str(m.get("team") or "")] if x)})
+        old_frame = self.content_fade.capture()
+        self._render_detail()
+        self.content_fade.reveal(old_frame)
+        if hasattr(self.shell, "toast"):
+            self.shell.toast(f"{'已把「' + str(m['name']) + '」加入心选' if now else '已从心选移除「' + str(m['name']) + '」'}", "success" if now else "info")
+        if hasattr(self.shell, "notify_follow_changed"):
+            self.shell.notify_follow_changed("members")
 
     def _edit_member(self):
         m = self.current_member
